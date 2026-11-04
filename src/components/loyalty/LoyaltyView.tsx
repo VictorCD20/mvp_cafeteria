@@ -96,15 +96,30 @@ export const LoyaltyView = () => {
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
       {/* Module Header & Subtabs */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5 pb-6 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-3">
-            <Heart className="w-6 h-6 text-purple-600" />
+            <Heart className="w-6 h-6 text-amber-500" />
             <span>Cliente Consentido & Wallet Simulada</span>
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-2xl leading-relaxed">
             Programa de fidelización por sellos digitales, wallet PWA simulada, recompensas y libro mayor de movimientos.
           </p>
+        </div>
+
+        {/* Mini KPIs */}
+        <div className="flex flex-wrap gap-2 lg:justify-end shrink-0">
+          {[
+            { label: 'Clientes', value: clients.length, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10' },
+            { label: 'Con recompensa', value: clients.filter((c) => c.rewardsAvailable > 0).length, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500/10' },
+            { label: 'Promociones', value: promotions.filter((p) => p.active).length, color: 'text-purple-600 dark:text-purple-400', bg: 'bg-purple-500/10' },
+            { label: 'Movimientos', value: loyaltyMovements.length, color: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-500/10' }
+          ].map((stat) => (
+            <div key={stat.label} className={`${stat.bg} rounded-xl px-3 py-1.5 flex items-center gap-1.5`}>
+              <span className={`text-base font-black ${stat.color}`}>{stat.value}</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">{stat.label}</span>
+            </div>
+          ))}
         </div>
 
         {/* Subtabs Buttons */}
@@ -113,7 +128,7 @@ export const LoyaltyView = () => {
             onClick={() => setActiveSubTab('clientes')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
               activeSubTab === 'clientes'
-                ? 'bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -123,7 +138,7 @@ export const LoyaltyView = () => {
             onClick={() => setActiveSubTab('wallet')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
               activeSubTab === 'wallet'
-                ? 'bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -133,7 +148,7 @@ export const LoyaltyView = () => {
             onClick={() => setActiveSubTab('promociones')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
               activeSubTab === 'promociones'
-                ? 'bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -143,7 +158,7 @@ export const LoyaltyView = () => {
             onClick={() => setActiveSubTab('recompensas')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
               activeSubTab === 'recompensas'
-                ? 'bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -153,7 +168,7 @@ export const LoyaltyView = () => {
             onClick={() => setActiveSubTab('historial')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
               activeSubTab === 'historial'
-                ? 'bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -174,12 +189,12 @@ export const LoyaltyView = () => {
                 placeholder="Buscar cliente por nombre o teléfono..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-2 pl-9 pr-4 text-xs focus:outline-none focus:ring-2 focus:ring-purple-500"
+                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-2 pl-9 pr-4 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
             </div>
             <button
               onClick={() => setIsAddClientModalOpen(true)}
-              className="w-full sm:w-auto bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition flex items-center justify-center space-x-1.5"
+              className="w-full sm:w-auto bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-bold px-4 py-2.5 rounded-xl shadow transition flex items-center justify-center space-x-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>Nuevo Cliente Consentido</span>
@@ -207,7 +222,7 @@ export const LoyaltyView = () => {
                           <img
                             src={client.avatar}
                             alt={client.name}
-                            className="w-9 h-9 rounded-full object-cover ring-2 ring-purple-500/30"
+                            className="w-9 h-9 rounded-full object-cover ring-2 ring-amber-500/30"
                           />
                           <div>
                             <div className="font-bold text-slate-900 dark:text-white text-sm">
@@ -225,7 +240,7 @@ export const LoyaltyView = () => {
                             client.tier === 'VIP Consentido'
                               ? 'bg-amber-500/10 text-amber-600 border border-amber-500/20'
                               : client.tier === 'Frecuente'
-                              ? 'bg-purple-500/10 text-purple-600 border border-purple-500/20'
+                              ? 'bg-amber-500/10 text-amber-600 border border-amber-500/20'
                               : 'bg-slate-100 text-slate-600'
                           }`}
                         >
@@ -253,7 +268,7 @@ export const LoyaltyView = () => {
                             setSelectedClientId(client.id);
                             setActiveSubTab('wallet');
                           }}
-                          className="bg-purple-50 dark:bg-purple-950/50 hover:bg-purple-100 text-purple-600 dark:text-purple-400 text-xs font-bold px-3 py-1.5 rounded-lg border border-purple-200 dark:border-purple-800 transition"
+                          className="bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 text-amber-600 dark:text-amber-400 text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-200 dark:border-amber-800 transition"
                         >
                           Abrir Wallet
                         </button>
@@ -282,7 +297,7 @@ export const LoyaltyView = () => {
                   onClick={() => setSelectedClientId(c.id)}
                   className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition ${
                     selectedClient?.id === c.id
-                      ? 'bg-purple-600 text-white border-purple-600 shadow-md'
+                      ? 'bg-amber-500 text-slate-900 border-amber-500 shadow-md'
                       : 'bg-slate-50 dark:bg-slate-800/40 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
                   }`}
                 >
@@ -377,7 +392,7 @@ export const LoyaltyView = () => {
                     <div className="flex items-center space-x-2 w-full sm:w-auto">
                       <button
                         onClick={() => addStampsToClient(selectedClient.id, 1)}
-                        className="flex-1 sm:flex-initial bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow transition"
+                        className="flex-1 sm:flex-initial bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold text-xs px-3.5 py-2 rounded-xl shadow transition"
                       >
                         +1 Sello Demo
                       </button>
@@ -406,7 +421,7 @@ export const LoyaltyView = () => {
             </h3>
             <button
               onClick={() => setIsAddPromoModalOpen(true)}
-              className="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow transition flex items-center space-x-1"
+              className="bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-bold px-4 py-2 rounded-xl shadow transition flex items-center space-x-1"
             >
               <Plus className="w-4 h-4" />
               <span>Nueva Promoción</span>
@@ -421,7 +436,7 @@ export const LoyaltyView = () => {
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="bg-purple-500/10 text-purple-600 font-bold px-2 py-0.5 rounded text-[10px] uppercase">
+                    <span className="bg-amber-500/10 text-amber-600 font-bold px-2 py-0.5 rounded text-[10px] uppercase">
                       Audiencia: {promo.audience.replace('_', ' ')}
                     </span>
                     <button
@@ -532,7 +547,7 @@ export const LoyaltyView = () => {
                     switch (mov.type) {
                       case 'sello_ganado':
                         return (
-                          <span className="bg-purple-500/10 text-purple-600 dark:text-purple-400 font-bold px-2 py-0.5 rounded text-[10px]">
+                          <span className="bg-sky-500/10 text-sky-600 dark:text-sky-400 font-bold px-2 py-0.5 rounded text-[10px]">
                             Sello Ganado
                           </span>
                         );
@@ -651,7 +666,7 @@ export const LoyaltyView = () => {
           </div>
           <button
             type="submit"
-            className="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-2.5 rounded-xl text-xs transition"
+            className="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-2.5 rounded-xl text-xs transition"
           >
             Guardar y Generar QR Digital
           </button>
@@ -710,7 +725,7 @@ export const LoyaltyView = () => {
           </div>
           <button
             type="submit"
-            className="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-2.5 rounded-xl text-xs transition"
+            className="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-2.5 rounded-xl text-xs transition"
           >
             Publicar Promoción en Wallet
           </button>

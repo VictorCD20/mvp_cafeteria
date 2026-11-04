@@ -95,10 +95,10 @@ export const EmployeesView = () => {
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
       {/* Module Header & Subtabs */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5 pb-6 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-3">
-            <Users className="w-6 h-6 text-blue-600" />
+            <Users className="w-6 h-6 text-amber-500" />
             <span>Gestión de Personal & Pre-nómina</span>
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-2xl leading-relaxed">
@@ -106,13 +106,29 @@ export const EmployeesView = () => {
           </p>
         </div>
 
-        {/* Subtabs Buttons */}
-        <div className="flex items-center space-x-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl shrink-0 overflow-x-auto max-w-full">
+        <div className="flex flex-col gap-3 shrink-0 items-start lg:items-end">
+          {/* Mini KPIs */}
+          <div className="flex flex-wrap gap-2 lg:justify-end">
+            {[
+              { label: 'Empleados', value: employees.length, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10' },
+              { label: 'Activos', value: employees.filter((e) => e.status === 'activo').length, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500/10' },
+              { label: 'Con marcaje', value: attendance.length, color: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-500/10' },
+              { label: 'Retardos', value: attendance.filter((a) => a.status === 'retardo').length, color: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-500/10' }
+            ].map((stat) => (
+              <div key={stat.label} className={`${stat.bg} rounded-xl px-3 py-1.5 flex items-center gap-1.5`}>
+                <span className={`text-base font-black ${stat.color}`}>{stat.value}</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">{stat.label}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Subtabs Buttons */}
+          <div className="flex items-center space-x-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl overflow-x-auto max-w-full">
           <button
             onClick={() => setActiveSubTab('personal')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
               activeSubTab === 'personal'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -122,7 +138,7 @@ export const EmployeesView = () => {
             onClick={() => setActiveSubTab('asistencia')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
               activeSubTab === 'asistencia'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -132,12 +148,13 @@ export const EmployeesView = () => {
             onClick={() => setActiveSubTab('prenomina')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
               activeSubTab === 'prenomina'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
             Pre-Nómina
           </button>
+        </div>
         </div>
       </div>
 
@@ -152,12 +169,12 @@ export const EmployeesView = () => {
                 placeholder="Buscar empleado o puesto..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-2 pl-9 pr-4 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-2 pl-9 pr-4 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
             </div>
             <button
               onClick={() => setIsAddModalOpen(true)}
-              className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition flex items-center justify-center space-x-1.5"
+              className="w-full sm:w-auto bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-bold px-4 py-2.5 rounded-xl shadow transition flex items-center justify-center space-x-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>Nuevo Empleado</span>
@@ -193,7 +210,7 @@ export const EmployeesView = () => {
                             <div className="font-bold text-slate-900 dark:text-white text-sm">
                               {emp.name}
                             </div>
-                            <div className="text-[11px] font-mono text-blue-600 dark:text-blue-400">
+                            <div className="text-[11px] font-mono text-amber-600 dark:text-amber-400">
                               {emp.code}
                             </div>
                           </div>
@@ -237,11 +254,11 @@ export const EmployeesView = () => {
           {/* Hikvision Simulator Card */}
           <div className="bg-white p-6 rounded-2xl text-slate-900 border border-slate-200 flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex items-center space-x-4">
-              <div className="w-12 h-12 rounded-xl bg-blue-100 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
                 <Clock className="w-6 h-6" />
               </div>
               <div>
-                <div className="text-xs font-semibold text-blue-600 uppercase tracking-wider">
+                <div className="text-xs font-semibold text-amber-600 uppercase tracking-wider">
                   Checador Biométrico Hikvision Simulado
                 </div>
                 <h3 className="text-base font-extrabold text-slate-900 mt-0.5">
@@ -308,7 +325,7 @@ export const EmployeesView = () => {
                                   : att.status === 'retardo'
                                   ? 'bg-amber-500/10 text-amber-600 border-amber-500/20'
                                   : att.status === 'justificado'
-                                  ? 'bg-blue-500/10 text-blue-600 border-blue-500/20'
+                                  ? 'bg-sky-500/10 text-sky-600 border-sky-500/20'
                                   : 'bg-rose-500/10 text-rose-600 border-rose-500/20'
                               }`}
                             >
@@ -361,16 +378,16 @@ export const EmployeesView = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center space-x-2">
-                  <Calculator className="w-5 h-5 text-blue-600" />
+                  <Calculator className="w-5 h-5 text-amber-500" />
                   <span>Cálculo Transparente de Pre-Nómina</span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Pre-nómina administrativa estimada en base a asistencias, retardo y faltas notificadas.
                 </p>
               </div>
-              <div className="text-right bg-blue-50 dark:bg-blue-950/40 p-3 rounded-xl border border-blue-200 dark:border-blue-800">
+              <div className="text-right bg-amber-50 dark:bg-amber-950/40 p-3 rounded-xl border border-amber-200 dark:border-amber-800">
                 <div className="text-xs text-slate-500 font-semibold uppercase">Total Estimado</div>
-                <div className="text-lg font-black text-blue-600 dark:text-blue-400">
+                <div className="text-lg font-black text-amber-600 dark:text-amber-400">
                   ${prePayrollList.reduce((a, b) => a + b.netTotal, 0).toLocaleString('es-MX')} MXN
                 </div>
               </div>
@@ -403,7 +420,7 @@ export const EmployeesView = () => {
                       <td className="p-3 font-bold text-emerald-600 dark:text-emerald-400">
                         {item.daysWorked} días
                       </td>
-                      <td className="p-3 font-bold text-blue-600 dark:text-blue-400">
+                      <td className="p-3 font-bold text-sky-600 dark:text-sky-400">
                         {item.justifiedAbsences}
                       </td>
                       <td className="p-3 font-bold text-rose-600 dark:text-rose-400">
@@ -513,7 +530,7 @@ export const EmployeesView = () => {
 
           <button
             type="submit"
-            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl text-xs shadow transition mt-2"
+            className="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-3 rounded-xl text-xs shadow transition mt-2"
           >
             Guardar Empleado
           </button>
@@ -541,7 +558,7 @@ export const EmployeesView = () => {
           </div>
           <button
             type="submit"
-            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-xl text-xs transition"
+            className="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-2.5 rounded-xl text-xs transition"
           >
             Confirmar Falta Justificada
           </button>

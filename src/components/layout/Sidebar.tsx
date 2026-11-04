@@ -21,6 +21,8 @@ import {
   Smartphone,
   ChevronDown,
   ShieldCheck,
+  PanelLeftClose,
+  PanelLeftOpen,
   LucideIcon
 } from 'lucide-react';
 import { UserRole, Permission } from '../../types';
@@ -37,9 +39,9 @@ interface NavItem {
 }
 
 const badgeTones = {
-  amber: 'bg-amber-100 text-amber-700',
-  emerald: 'bg-emerald-100 text-emerald-700',
-  blue: 'bg-blue-100 text-blue-700'
+  amber: 'bg-amber-500/20 text-amber-400',
+  emerald: 'bg-emerald-500/20 text-emerald-400',
+  blue: 'bg-sky-500/20 text-sky-400'
 };
 
 interface SidebarProps {
@@ -76,6 +78,29 @@ export const Sidebar: React.FC<SidebarProps> = ({ onSelect, isMobile }) => {
 
   const { isModuleActive } = useModuleState();
   const [showRoleMenu, setShowRoleMenu] = useState(false);
+  const [collapsedPref, setCollapsedPref] = useState(false);
+  const collapsed = !isMobile && collapsedPref;
+
+  useEffect(() => {
+    try {
+      setCollapsedPref(localStorage.getItem('codia-sidebar-collapsed') === '1');
+    } catch {
+      /* sin almacenamiento disponible */
+    }
+  }, []);
+
+  const toggleCollapsed = () => {
+    setCollapsedPref((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('codia-sidebar-collapsed', next ? '1' : '0');
+      } catch {
+        /* sin almacenamiento disponible */
+      }
+      return next;
+    });
+    setShowRoleMenu(false);
+  };
 
   // Redirigir a inicio si el módulo de la pestaña actual se desactiva
   useEffect(() => {
@@ -183,74 +208,96 @@ export const Sidebar: React.FC<SidebarProps> = ({ onSelect, isMobile }) => {
     <aside
       className={
         isMobile
-          ? 'w-full bg-slate-100 text-slate-600 flex flex-col h-full overflow-y-auto'
-          : 'hidden md:flex w-[17rem] bg-slate-100 text-slate-600 flex flex-col shrink-0 h-screen border-r border-slate-200'
+          ? 'w-full bg-slate-900 text-slate-300 flex flex-col h-full overflow-y-auto'
+          : `hidden md:flex ${collapsed ? 'w-[4.75rem]' : 'w-[17rem]'} transition-[width] duration-300 ease-out bg-slate-900 text-slate-300 flex flex-col shrink-0 h-screen border-r border-slate-800`
       }
     >
       {/* Marca */}
-      <div className="px-5 h-16 border-b border-slate-200 flex items-center gap-3 shrink-0">
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-sm">
+      <div className={`h-16 border-b border-slate-800 flex items-center gap-3 shrink-0 ${collapsed ? 'justify-center px-0' : 'px-5'}`}>
+        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-600 to-amber-400 flex items-center justify-center text-white shadow-sm">
           {config.appearance?.brandLogo === 'cup' && <CupSoda className="w-5 h-5" />}
           {config.appearance?.brandLogo === 'flame' && <Flame className="w-5 h-5" />}
           {config.appearance?.brandLogo === 'sparkles' && <Sparkles className="w-5 h-5" />}
           {config.appearance?.brandLogo === 'store' && <Store className="w-5 h-5" />}
           {(!config.appearance?.brandLogo || config.appearance?.brandLogo === 'coffee') && <Coffee className="w-5 h-5" />}
         </div>
-        <div className="leading-tight min-w-0">
-          <div className="font-bold text-slate-900 text-sm tracking-wide flex items-center gap-1.5 truncate">
-            <span className="truncate">{config.appearance?.brandName || 'CODIA'}</span>
-            <span className="text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-mono shrink-0">BETA</span>
+        {!collapsed && (
+          <div className="leading-tight min-w-0">
+            <div className="font-bold text-slate-100 text-sm tracking-wide flex items-center gap-1.5 truncate">
+              <span className="truncate">{config.appearance?.brandName || 'CODIA'}</span>
+              <span className="text-[10px] bg-amber-500/20 text-amber-400 px-1.5 py-0.5 rounded font-mono shrink-0">BETA</span>
+            </div>
+            <div className="text-[11px] text-slate-500 truncate">{config.branchName}</div>
           </div>
-          <div className="text-[11px] text-slate-500 truncate">{config.branchName}</div>
-        </div>
+        )}
       </div>
 
-      {/* Navegación agrupada */}
-      <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-6" aria-label="Módulos">
-        {groups.map((group) => (
-          <div key={group.label}>
-            <div className="px-3 mb-2 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">{group.label}</div>
-            <div className="space-y-0.5">
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => handleSelectTab(item.id)}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm transition-colors ${
-                      isActive ? 'bg-white text-blue-800 font-medium shadow-sm ring-1 ring-slate-200' : 'text-slate-600 hover:bg-slate-200/60 hover:text-slate-900'
-                    }`}
-                  >
-                    <span className="flex items-center gap-3 min-w-0">
-                      <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-blue-600' : 'text-slate-500'}`} />
-                      <span className="truncate">{item.label}</span>
-                    </span>
-                    {item.badge && (
-                      <span
-                        title={item.badgeTitle}
-                        className={`text-[10px] min-w-5 text-center px-1.5 py-0.5 rounded-full font-semibold ${
-                          isActive ? 'bg-blue-100 text-blue-700' : badgeTones[item.badgeTone ?? 'blue']
-                        }`}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+      {/* Navegación — icon-box style */}
+      <nav className={`stagger flex-1 overflow-y-auto overflow-x-hidden py-4 space-y-1 ${collapsed ? 'px-2.5' : 'px-3'}`} aria-label="Módulos">
+        {groups.flatMap((group) => group.items).map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => handleSelectTab(item.id)}
+              aria-current={isActive ? 'page' : undefined}
+              title={collapsed ? item.label : undefined}
+              className={`group relative w-full flex items-center ${collapsed ? 'justify-center' : 'justify-between'} gap-3 px-2.5 py-2 rounded-xl text-sm transition-all duration-200 ${
+                isActive
+                  ? 'bg-amber-500/15 text-amber-200'
+                  : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-100 hover:translate-x-0.5'
+              }`}
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <span
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all ${
+                    isActive
+                      ? 'bg-amber-500 shadow-lg shadow-amber-500/30'
+                      : 'bg-slate-800 group-hover:bg-slate-700'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                </span>
+                {!collapsed && (
+                  <span className={`truncate text-sm ${isActive ? 'font-semibold' : 'font-normal'}`}>
+                    {item.label}
+                  </span>
+                )}
+              </span>
+              {item.badge && (
+                <span
+                  title={item.badgeTitle}
+                  className={`text-[10px] min-w-5 text-center px-1.5 py-0.5 rounded-full font-bold shrink-0 ${
+                    collapsed ? 'absolute -top-0.5 right-0 min-w-4 px-1 py-0 leading-4 ring-2 ring-slate-900 ' : ''
+                  }${isActive ? 'bg-amber-500/20 text-amber-300' : badgeTones[item.badgeTone ?? 'blue']}`}
+                >
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </nav>
 
       {/* Selector de rol de demo y usuario activo */}
-      <div className="p-3 border-t border-slate-200 shrink-0 relative bg-slate-50">
+      <div className="p-3 border-t border-slate-800 shrink-0 relative">
+        {!isMobile && (
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? 'Expandir menú' : 'Contraer menú'}
+            title={collapsed ? 'Expandir menú' : 'Contraer menú'}
+            className={`w-full flex items-center gap-3 p-2 mb-1 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-slate-100 text-sm ${collapsed ? 'justify-center' : ''}`}
+          >
+            {collapsed ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
+            {!collapsed && <span>Contraer menú</span>}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setShowRoleMenu((v) => !v)}
-          className="w-full flex items-center justify-between p-2 rounded-xl hover:bg-slate-200/70 transition-colors text-left"
+          className={`w-full flex items-center ${collapsed ? 'justify-center' : 'justify-between'} p-2 rounded-xl hover:bg-slate-800 transition-colors text-left`}
           title="Cambiar rol para pruebas de la demo"
         >
           <div className="flex items-center gap-2.5 min-w-0">
@@ -261,21 +308,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ onSelect, isMobile }) => {
                 alt={currentUser.name}
                 className="w-8 h-8 rounded-full object-cover"
               />
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full ring-2 ring-slate-100" />
+              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full ring-2 ring-slate-900" />
             </div>
-            <div className="min-w-0 leading-tight">
-              <div className="text-xs font-semibold text-slate-900 truncate">{currentUser.name}</div>
-              <div className="text-[10px] text-blue-600 font-medium truncate flex items-center gap-1">
-                <ShieldCheck className="w-3 h-3 inline" />
-                <span>{roleLabelMap[currentUser.role]}</span>
+            {!collapsed && (
+              <div className="min-w-0 leading-tight">
+                <div className="text-xs font-semibold text-slate-100 truncate">{currentUser.name}</div>
+                <div className="text-[10px] text-amber-400 font-medium truncate flex items-center gap-1">
+                  <ShieldCheck className="w-3 h-3 inline" />
+                  <span>{roleLabelMap[currentUser.role]}</span>
+                </div>
               </div>
-            </div>
+            )}
           </div>
-          <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${showRoleMenu ? 'rotate-180' : ''}`} />
+          {!collapsed && (
+            <ChevronDown className={`w-4 h-4 text-slate-600 shrink-0 transition-transform ${showRoleMenu ? 'rotate-180' : ''}`} />
+          )}
         </button>
 
         {showRoleMenu && (
-          <div className="absolute bottom-full left-2 right-2 mb-2 bg-white rounded-xl shadow-xl border border-slate-200 p-2 z-50">
+          <div className={`absolute bottom-full left-2 mb-2 bg-white rounded-xl shadow-xl border border-slate-200 p-2 z-50 ${collapsed ? 'w-64' : 'right-2'}`}>
             <div className="text-[10px] font-bold text-slate-400 uppercase px-2 py-1 tracking-wider">
               Simular Rol en Demo
             </div>

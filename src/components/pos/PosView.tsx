@@ -33,7 +33,6 @@ export const PosView = () => {
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Receipt modal after sale
   const [lastSaleFolio, setLastSaleFolio] = useState<string | null>(null);
 
   const addToCart = (product: Product) => {
@@ -83,7 +82,6 @@ export const PosView = () => {
     setCheckoutError(null);
 
     try {
-      // Breve pausa para debounce y prevenir doble clic accidental
       await new Promise((res) => setTimeout(res, 200));
       const result = registerSale(cart, paymentMethod, selectedClientId || undefined, { forceFriday: simulateFriday });
       if (result.success) {
@@ -115,7 +113,7 @@ export const PosView = () => {
         <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
             <h1 className="text-lg font-bold text-slate-900 dark:text-white flex items-center space-x-2">
-              <ShoppingCart className="w-5 h-5 text-blue-600" />
+              <ShoppingCart className="w-5 h-5 text-amber-500" />
               <span>Catálogo Punto de Venta</span>
             </h1>
             <div className="relative w-full sm:w-64">
@@ -125,7 +123,7 @@ export const PosView = () => {
                 placeholder="Buscar bebida o alimento..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-2 pl-9 pr-4 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-2 pl-9 pr-4 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
             </div>
           </div>
@@ -145,8 +143,8 @@ export const PosView = () => {
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`px-3 py-1.5 rounded-xl whitespace-nowrap transition ${
                   selectedCategory === cat.id
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-bold'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
+                    ? 'bg-amber-500 text-slate-900 shadow-md shadow-amber-500/20 font-bold'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
                 {cat.label}
@@ -166,11 +164,11 @@ export const PosView = () => {
                 disabled={!isAvailable}
                 className={`bg-white dark:bg-slate-900 rounded-2xl border p-3 flex flex-col justify-between transition-all group text-left relative overflow-hidden ${
                   isAvailable
-                    ? 'border-slate-200 dark:border-slate-800 hover:border-blue-500/80 hover:shadow-lg'
+                    ? 'border-slate-200 dark:border-slate-800 hover:border-amber-500/70 hover:shadow-lg hover:shadow-amber-500/10'
                     : 'border-slate-200/60 dark:border-slate-800/60 opacity-60 cursor-not-allowed bg-slate-50/50'
                 }`}
               >
-                <div className="w-full h-24 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden mb-2 relative">
+                <div className="w-full h-28 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden mb-2 relative">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={prod.image}
@@ -179,7 +177,7 @@ export const PosView = () => {
                       isAvailable ? 'group-hover:scale-105' : 'grayscale'
                     }`}
                   />
-                  <span className="absolute top-1 right-1 bg-slate-950/80 backdrop-blur-md text-white text-[11px] font-black px-2 py-0.5 rounded-md">
+                  <span className="absolute top-1.5 right-1.5 bg-slate-950/80 backdrop-blur-md text-white text-[11px] font-black px-2 py-0.5 rounded-md">
                     ${prod.price}
                   </span>
                   {!isAvailable && (
@@ -191,7 +189,7 @@ export const PosView = () => {
                 </div>
 
                 <div>
-                  <div className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1 group-hover:text-blue-600 transition">
+                  <div className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition">
                     {prod.name}
                   </div>
                   <div className="text-[10px] text-slate-400 capitalize mt-0.5">
@@ -202,7 +200,7 @@ export const PosView = () => {
                 <div
                   className={`mt-2 text-center font-bold text-[11px] py-1.5 rounded-lg transition ${
                     isAvailable
-                      ? 'bg-blue-50 dark:bg-blue-950/50 group-hover:bg-blue-600 text-blue-600 dark:text-blue-400 group-hover:text-white'
+                      ? 'bg-amber-50 dark:bg-amber-950/30 group-hover:bg-amber-500 text-amber-700 dark:text-amber-400 group-hover:text-slate-900'
                       : 'bg-slate-100 text-slate-400'
                   }`}
                 >
@@ -214,14 +212,13 @@ export const PosView = () => {
         </div>
       </div>
 
-      {/* Right Column (1 Col): Order Ticket & Checkout */}
+      {/* Right Column (1 Col): Order Ticket & Checkout — dark espresso panel */}
       <div className="lg:sticky lg:top-0 lg:self-start">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
-          {/* Solo la lista del ticket hace scroll; el cobro queda siempre visible abajo */}
+        <div className="bg-slate-900 rounded-2xl border border-slate-800 p-5 flex flex-col justify-between lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
           <div className="min-h-[7rem] flex-1 lg:overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 mb-4">
-              <h2 className="font-extrabold text-slate-900 dark:text-white text-base flex items-center space-x-2">
-                <Receipt className="w-5 h-5 text-blue-600" />
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+              <h2 className="font-extrabold text-slate-100 text-base flex items-center space-x-2">
+                <Receipt className="w-5 h-5 text-amber-400" />
                 <span>Ticket de Compra</span>
               </h2>
               {cart.length > 0 && (
@@ -230,7 +227,7 @@ export const PosView = () => {
                     setCart([]);
                     setCheckoutError(null);
                   }}
-                  className="text-xs text-rose-500 font-semibold hover:underline"
+                  className="text-xs text-rose-400 font-semibold hover:underline"
                 >
                   Vaciar
                 </button>
@@ -239,14 +236,14 @@ export const PosView = () => {
 
             {/* Cart Items List */}
             {cart.length > 0 ? (
-              <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                 {cart.map((item) => (
                   <div
                     key={item.product.id}
-                    className="flex items-center justify-between bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800"
+                    className="flex items-center justify-between bg-slate-800 p-2.5 rounded-xl border border-slate-700"
                   >
                     <div className="flex-1 overflow-hidden pr-2">
-                      <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      <div className="text-xs font-bold text-slate-100 truncate">
                         {item.product.name}
                       </div>
                       <div className="text-[11px] text-slate-400 font-medium">
@@ -257,24 +254,24 @@ export const PosView = () => {
                     <div className="flex items-center space-x-2 shrink-0">
                       <button
                         onClick={() => updateQuantity(item.product.id, -1)}
-                        className="w-6 h-6 rounded-lg bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-300"
+                        className="w-6 h-6 rounded-lg bg-slate-700 flex items-center justify-center text-slate-200 hover:bg-slate-600 transition"
                         title="Disminuir cantidad"
                       >
                         <Minus className="w-3 h-3" />
                       </button>
-                      <span className="text-xs font-extrabold text-slate-900 dark:text-white w-4 text-center">
+                      <span className="text-xs font-extrabold text-slate-100 w-4 text-center">
                         {item.quantity}
                       </span>
                       <button
                         onClick={() => updateQuantity(item.product.id, 1)}
-                        className="w-6 h-6 rounded-lg bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-300"
+                        className="w-6 h-6 rounded-lg bg-slate-700 flex items-center justify-center text-slate-200 hover:bg-slate-600 transition"
                         title="Aumentar cantidad"
                       >
                         <Plus className="w-3 h-3" />
                       </button>
                       <button
                         onClick={() => removeFromCart(item.product.id)}
-                        className="text-slate-400 hover:text-rose-500 ml-1"
+                        className="text-slate-500 hover:text-rose-400 ml-1 transition"
                         title="Eliminar producto"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -284,19 +281,19 @@ export const PosView = () => {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-6 text-slate-400 text-xs">
-                <ShoppingCart className="w-8 h-8 text-slate-300 dark:text-slate-700 mx-auto mb-2" />
+              <div className="text-center py-6 text-slate-500 text-xs">
+                <ShoppingCart className="w-8 h-8 text-slate-700 mx-auto mb-2" />
                 El carrito está vacío. Haz clic en un producto del menú para iniciar la orden.
               </div>
             )}
           </div>
 
           {/* Checkout Controls */}
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3 shrink-0">
+          <div className="pt-4 border-t border-slate-800 space-y-3 shrink-0">
             {/* Associate Client for Loyalty */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center space-x-1">
-                <User className="w-3.5 h-3.5 text-blue-500" />
+              <label className="block text-xs font-bold text-slate-300 mb-1 flex items-center space-x-1">
+                <User className="w-3.5 h-3.5 text-amber-400" />
                 <span>Cliente Consentido (Suma Sellos)</span>
               </label>
               <select
@@ -305,7 +302,7 @@ export const PosView = () => {
                   setSelectedClientId(e.target.value);
                   setCheckoutError(null);
                 }}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2 text-xs text-slate-900 dark:text-white"
+                className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2 text-xs text-slate-200"
               >
                 <option value="">-- Cliente Mostrador (General) --</option>
                 {clients.map((c) => (
@@ -318,7 +315,7 @@ export const PosView = () => {
 
             {/* Payment Method Selector */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-bold text-slate-300 mb-1">
                 Forma de Pago
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -327,8 +324,8 @@ export const PosView = () => {
                   onClick={() => setPaymentMethod('tarjeta')}
                   className={`p-2 rounded-xl text-xs font-bold border flex flex-col items-center justify-center transition ${
                     paymentMethod === 'tarjeta'
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                      ? 'bg-amber-500 text-slate-900 border-amber-500 shadow-md shadow-amber-500/20'
+                      : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
                   }`}
                 >
                   <CreditCard className="w-4 h-4 mb-1" />
@@ -339,8 +336,8 @@ export const PosView = () => {
                   onClick={() => setPaymentMethod('efectivo')}
                   className={`p-2 rounded-xl text-xs font-bold border flex flex-col items-center justify-center transition ${
                     paymentMethod === 'efectivo'
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                      ? 'bg-amber-500 text-slate-900 border-amber-500 shadow-md shadow-amber-500/20'
+                      : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
                   }`}
                 >
                   <Banknote className="w-4 h-4 mb-1" />
@@ -349,22 +346,22 @@ export const PosView = () => {
               </div>
             </div>
 
-            {/* Promociones de la venta */}
-            <label className="flex items-center space-x-2 text-[11px] text-slate-500 dark:text-slate-400 cursor-pointer">
+            {/* Viernes doble sello */}
+            <label className="flex items-center space-x-2 text-[11px] text-slate-500 cursor-pointer">
               <input
                 type="checkbox"
                 checked={simulateFriday || isFridayToday}
                 disabled={isFridayToday}
                 onChange={(e) => setSimulateFriday(e.target.checked)}
-                className="accent-purple-600"
+                className="accent-purple-500"
               />
               <span>{isFridayToday ? 'Hoy es viernes: doble sello activo' : 'Simular viernes (demo de doble sello)'}</span>
             </label>
 
             {quote.applied.length > 0 && (
-              <div className="space-y-1 bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 rounded-xl p-2.5">
+              <div className="space-y-1 bg-purple-950/40 border border-purple-800/60 rounded-xl p-2.5">
                 {quote.applied.map((a) => (
-                  <div key={a.code + a.detail} className="flex justify-between text-[11px] text-purple-700 dark:text-purple-300">
+                  <div key={a.code + a.detail} className="flex justify-between text-[11px] text-purple-300">
                     <span className="font-bold">{a.code}</span>
                     <span>{a.detail}</span>
                   </div>
@@ -377,25 +374,25 @@ export const PosView = () => {
               {quote.discount > 0 && (
                 <div className="flex justify-between text-xs text-slate-500">
                   <span>Subtotal ${quote.subtotal} · Descuento</span>
-                  <span className="font-bold text-emerald-600">-${quote.discount}</span>
+                  <span className="font-bold text-emerald-400">-${quote.discount}</span>
                 </div>
               )}
               <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-500 font-bold uppercase">Total a Cobrar</span>
-                <span className="text-2xl font-black text-slate-900 dark:text-white">
-                  ${quote.total} <span className="text-xs text-slate-400">MXN</span>
+                <span className="text-xs text-slate-400 font-bold uppercase">Total a Cobrar</span>
+                <span className="text-2xl font-black text-slate-100">
+                  ${quote.total} <span className="text-xs text-slate-500">MXN</span>
                 </span>
               </div>
               {selectedClient && (
-                <div className="text-[11px] text-purple-600 dark:text-purple-300 text-right">
+                <div className="text-[11px] text-purple-300 text-right">
                   {selectedClient.name} sumará {quote.stamps} sello{quote.stamps > 1 ? 's' : ''}
                 </div>
               )}
             </div>
 
             {checkoutError && (
-              <div role="alert" className="text-[11px] text-rose-700 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-xl p-2.5 flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+              <div role="alert" className="text-[11px] text-rose-300 bg-rose-950/40 border border-rose-800/60 rounded-xl p-2.5 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                 <span>{checkoutError}</span>
               </div>
             )}
@@ -403,7 +400,7 @@ export const PosView = () => {
             <button
               onClick={handleCheckout}
               disabled={isProcessing || cart.length === 0}
-              className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-blue-600/30 transition text-xs flex items-center justify-center space-x-2 cursor-pointer disabled:cursor-not-allowed"
+              className="w-full bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-900 font-bold py-3.5 rounded-xl shadow-lg shadow-amber-500/25 transition text-xs flex items-center justify-center space-x-2 cursor-pointer"
             >
               {isProcessing ? (
                 <>

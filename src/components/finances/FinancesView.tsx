@@ -121,10 +121,10 @@ export const FinancesView = () => {
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
       {/* Module Header & Subtabs */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5 pb-6 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-3">
-            <CircleDollarSign className="w-6 h-6 text-blue-600" />
+            <CircleDollarSign className="w-6 h-6 text-amber-500" />
             <span>Finanzas, OCR & Facturación</span>
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-2xl leading-relaxed">
@@ -132,13 +132,29 @@ export const FinancesView = () => {
           </p>
         </div>
 
-        {/* Subtabs Buttons */}
-        <div className="flex items-center space-x-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl shrink-0 overflow-x-auto max-w-full">
+        <div className="flex flex-col gap-3 shrink-0 items-start lg:items-end">
+          {/* Mini KPIs */}
+          <div className="flex flex-wrap gap-2 lg:justify-end">
+            {[
+              { label: 'Ingresos', value: `$${(totalSales / 1000).toFixed(1)}k`, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500/10' },
+              { label: 'Gastos', value: `$${(totalExpenses / 1000).toFixed(1)}k`, color: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-500/10' },
+              { label: 'Balance', value: `$${(netBalance / 1000).toFixed(1)}k`, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10' },
+              { label: 'Facturas', value: invoices.length, color: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-500/10' }
+            ].map((stat) => (
+              <div key={stat.label} className={`${stat.bg} rounded-xl px-3 py-1.5 flex items-center gap-1.5`}>
+                <span className={`text-base font-black ${stat.color}`}>{stat.value}</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">{stat.label}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Subtabs Buttons */}
+          <div className="flex items-center space-x-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl overflow-x-auto max-w-full">
           <button
             onClick={() => setActiveSubTab('resumen')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
               activeSubTab === 'resumen'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -148,7 +164,7 @@ export const FinancesView = () => {
             onClick={() => setActiveSubTab('gastos')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
               activeSubTab === 'gastos'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -158,7 +174,7 @@ export const FinancesView = () => {
             onClick={() => setActiveSubTab('ocr')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
               activeSubTab === 'ocr'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -168,12 +184,13 @@ export const FinancesView = () => {
             onClick={() => setActiveSubTab('facturacion')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
               activeSubTab === 'facturacion'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
             Facturación CFDI
           </button>
+        </div>
         </div>
       </div>
 
@@ -195,10 +212,10 @@ export const FinancesView = () => {
               </div>
             </div>
 
-            <div className="bg-blue-50 p-5 rounded-2xl border border-blue-200">
-              <div className="text-xs font-bold text-blue-700 uppercase">Balance Operativo Neto</div>
-              <div className="text-2xl font-black text-blue-900 mt-2">
-                ${netBalance.toLocaleString('es-MX')} <span className="text-xs font-normal text-blue-700">MXN</span>
+            <div className="bg-amber-50 dark:bg-amber-950/30 p-5 rounded-2xl border border-amber-200 dark:border-amber-800">
+              <div className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase">Balance Operativo Neto</div>
+              <div className="text-2xl font-black text-amber-900 dark:text-amber-300 mt-2">
+                ${netBalance.toLocaleString('es-MX')} <span className="text-xs font-normal text-amber-700 dark:text-amber-400">MXN</span>
               </div>
             </div>
           </div>
@@ -224,7 +241,7 @@ export const FinancesView = () => {
                     </div>
                     <div className="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden">
                       <div
-                        className="bg-blue-600 h-full rounded-full transition-all"
+                        className="bg-amber-500 h-full rounded-full transition-all"
                         style={{ width: `${percent}%` }}
                       />
                     </div>
@@ -245,7 +262,7 @@ export const FinancesView = () => {
             </h3>
             <button
               onClick={() => setIsAddExpenseModalOpen(true)}
-              className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow transition flex items-center space-x-1"
+              className="bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-bold px-4 py-2 rounded-xl shadow transition flex items-center space-x-1"
             >
               <Plus className="w-4 h-4" />
               <span>Registrar Egreso</span>
@@ -269,7 +286,7 @@ export const FinancesView = () => {
                   {expenses.map((exp) => (
                     <tr key={exp.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
                       <td className="p-4">
-                        <div className="font-bold text-blue-600 dark:text-blue-400 font-mono">{exp.folio}</div>
+                        <div className="font-bold text-amber-600 dark:text-amber-400 font-mono">{exp.folio}</div>
                         <div className="text-[11px] text-slate-400">{exp.date}</div>
                       </td>
                       <td className="p-4 font-bold text-slate-900 dark:text-white">{exp.supplier}</td>
@@ -281,7 +298,7 @@ export const FinancesView = () => {
                       <td className="p-4 text-slate-600 dark:text-slate-400 max-w-xs truncate">{exp.description}</td>
                       <td className="p-4">
                         {exp.ocrScanned ? (
-                          <span className="bg-purple-500/10 text-purple-600 font-bold px-2 py-0.5 rounded text-[10px] border border-purple-500/20 inline-flex items-center space-x-1">
+                          <span className="bg-amber-500/10 text-amber-600 font-bold px-2 py-0.5 rounded text-[10px] border border-amber-500/20 inline-flex items-center space-x-1">
                             <Scan className="w-3 h-3" />
                             <span>OCR Escaneado</span>
                           </span>
@@ -308,7 +325,7 @@ export const FinancesView = () => {
         <div className="space-y-6">
           <div className="bg-white p-6 rounded-2xl text-slate-900 border border-slate-200 space-y-4">
             <div className="flex items-center space-x-3">
-              <div className="p-3 bg-purple-100 text-purple-600 rounded-xl border border-purple-200">
+              <div className="p-3 bg-amber-100 text-amber-600 rounded-xl border border-amber-200">
                 <Scan className="w-6 h-6" />
               </div>
               <div>
@@ -323,7 +340,7 @@ export const FinancesView = () => {
               <button
                 onClick={() => handleRunOcrScan('ticket_cafe')}
                 disabled={isScanning}
-                className="bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow transition flex items-center space-x-2"
+                className="bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold text-xs px-4 py-2.5 rounded-xl shadow transition flex items-center space-x-2"
               >
                 <Upload className="w-4 h-4" />
                 <span>Simular Escaneo Ticket Café</span>
@@ -331,14 +348,14 @@ export const FinancesView = () => {
               <button
                 onClick={() => handleRunOcrScan('ticket_leche')}
                 disabled={isScanning}
-                className="bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs px-4 py-2.5 rounded-xl border border-purple-200 transition"
+                className="bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-xs px-4 py-2.5 rounded-xl border border-amber-200 transition"
               >
                 Simular Ticket Lácteos
               </button>
               <button
                 onClick={() => handleRunOcrScan('ticket_mantenimiento')}
                 disabled={isScanning}
-                className="bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs px-4 py-2.5 rounded-xl border border-purple-200 transition"
+                className="bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-xs px-4 py-2.5 rounded-xl border border-amber-200 transition"
               >
                 Simular Ticket Mantenimiento
               </button>
@@ -348,7 +365,7 @@ export const FinancesView = () => {
           {/* OCR Processing & Review Form */}
           {isScanning && (
             <div className="bg-white dark:bg-slate-900 p-8 rounded-2xl border border-slate-200 dark:border-slate-800 text-center space-y-3">
-              <div className="w-10 h-10 border-4 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto" />
+              <div className="w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto" />
               <div className="font-bold text-sm text-slate-800 dark:text-slate-200">
                 Analizando comprobante mediante OCR...
               </div>
@@ -357,9 +374,9 @@ export const FinancesView = () => {
           )}
 
           {scannedData && !isScanning && (
-            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-purple-500/50 shadow-xl space-y-4">
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-amber-500/50 shadow-xl space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                <div className="flex items-center space-x-2 text-purple-600 font-bold text-sm">
+                <div className="flex items-center space-x-2 text-amber-600 font-bold text-sm">
                   <Sparkles className="w-4 h-4" />
                   <span>Datos Extraídos por OCR (Revisión & Edición)</span>
                 </div>
@@ -452,7 +469,7 @@ export const FinancesView = () => {
 
               <button
                 onClick={handleSaveOcrExpense}
-                className="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-3 rounded-xl text-xs shadow-lg shadow-purple-600/30 transition flex items-center justify-center space-x-2"
+                className="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-3 rounded-xl text-xs shadow-lg shadow-amber-500/30 transition flex items-center justify-center space-x-2"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Confirmar y Guardar Egreso en Finanzas</span>
@@ -467,7 +484,7 @@ export const FinancesView = () => {
         <div className="space-y-6">
           <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
             <h3 className="font-bold text-slate-900 dark:text-white text-base flex items-center space-x-2">
-              <FileCheck2 className="w-5 h-5 text-blue-600" />
+              <FileCheck2 className="w-5 h-5 text-amber-500" />
               <span>Solicitud & Emisión de Facturas (Simulador PAC CFDI 4.0)</span>
             </h3>
 
@@ -531,7 +548,7 @@ export const FinancesView = () => {
               <div className="sm:col-span-2">
                 <button
                   type="submit"
-                  className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl text-xs shadow transition"
+                  className="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-3 rounded-xl text-xs shadow transition"
                 >
                   Generar CFDI 4.0 Simulado
                 </button>
@@ -558,7 +575,7 @@ export const FinancesView = () => {
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {invoices.map((inv) => (
                     <tr key={inv.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                      <td className="p-3 font-mono font-bold text-blue-600 dark:text-blue-400">{inv.saleFolio}</td>
+                      <td className="p-3 font-mono font-bold text-amber-600 dark:text-amber-400">{inv.saleFolio}</td>
                       <td className="p-3">
                         <div className="font-bold text-slate-900 dark:text-white">{inv.businessName}</div>
                         <div className="text-[11px] font-mono text-slate-400">{inv.rfc}</div>
@@ -637,7 +654,7 @@ export const FinancesView = () => {
 
           <button
             type="submit"
-            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-xl text-xs shadow transition"
+            className="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-2.5 rounded-xl text-xs shadow transition"
           >
             Guardar Egreso
           </button>

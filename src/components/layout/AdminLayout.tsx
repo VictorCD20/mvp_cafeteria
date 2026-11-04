@@ -43,13 +43,13 @@ export const AdminLayout = ({ children }: { children: ReactNode }) => {
             onClick={() => setIsMobileMenuOpen(false)}
           />
           {/* Drawer container */}
-          <div className="relative w-[18rem] max-w-[calc(100vw-3rem)] bg-slate-100 h-full flex flex-col shadow-2xl z-10 animate-in slide-in-from-left duration-200">
-            <div className="p-3 flex justify-end border-b border-slate-200">
+          <div className="relative w-[18rem] max-w-[calc(100vw-3rem)] bg-slate-900 h-full flex flex-col shadow-2xl z-10 animate-in slide-in-from-left duration-200">
+            <div className="p-3 flex justify-end border-b border-slate-800">
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
                 aria-label="Cerrar menú"
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200 transition-colors"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>

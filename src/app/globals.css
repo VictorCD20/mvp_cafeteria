@@ -59,6 +59,12 @@
   --color-purple-800: #553730;
   --color-purple-900: #3e2924;
   --color-purple-950: #281a17;
+
+  /* Pesos más ligeros: la UI se lee más clara sin tocar cada componente. */
+  --font-weight-semibold: 550;
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 650;
 }
 
 @theme inline {
@@ -106,4 +112,107 @@ body {
   background: var(--background);
   color: var(--foreground);
   transition: background-color 0.2s ease, color 0.2s ease;
+  letter-spacing: -0.005em;
+}
+
+/* ---------- Movimiento ---------- */
+@keyframes codia-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes codia-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes codia-pop {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes codia-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes codia-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* Las vistas y modales ya usaban "animate-in", pero la clase nunca estuvo definida. */
+.animate-in {
+  animation: codia-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+/* Entrada escalonada de hijos directos (tarjetas KPI, listas). */
+.stagger > * {
+  animation: codia-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.stagger > *:nth-child(1) { animation-delay: 40ms; }
+.stagger > *:nth-child(2) { animation-delay: 110ms; }
+.stagger > *:nth-child(3) { animation-delay: 180ms; }
+.stagger > *:nth-child(4) { animation-delay: 250ms; }
+.stagger > *:nth-child(5) { animation-delay: 320ms; }
+.stagger > *:nth-child(6) { animation-delay: 390ms; }
+.stagger > *:nth-child(n + 7) { animation-delay: 450ms; }
+
+/* Filas de tabla con aparición suave. */
+tbody > tr {
+  animation: codia-fade 0.45s ease backwards;
+}
+tbody > tr:nth-child(1) { animation-delay: 30ms; }
+tbody > tr:nth-child(2) { animation-delay: 70ms; }
+tbody > tr:nth-child(3) { animation-delay: 110ms; }
+tbody > tr:nth-child(4) { animation-delay: 150ms; }
+tbody > tr:nth-child(5) { animation-delay: 190ms; }
+tbody > tr:nth-child(n + 6) { animation-delay: 230ms; }
+
+/* Tarjetas que se elevan al pasar el cursor. */
+.lift {
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px -14px rgba(43, 35, 28, 0.28);
+  border-color: rgb(245 158 11 / 0.45);
+}
+
+/* Botones: respuesta al clic. */
+button:not(:disabled) {
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 0.18s;
+  transition-timing-function: ease;
+}
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* Barras de progreso que crecen al aparecer. */
+.grow-x {
+  transform-origin: left center;
+  animation: codia-grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s backwards;
+}
+
+/* Sparklines que se dibujan. */
+.draw-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: codia-draw 1.2s ease-out 0.3s forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-in,
+  .stagger > *,
+  tbody > tr,
+  .grow-x,
+  .draw-line {
+    animation: none !important;
+    stroke-dashoffset: 0;
+  }
+  .lift:hover,
+  button:not(:disabled):active {
+    transform: none;
+  }
 }

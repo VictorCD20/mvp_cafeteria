@@ -137,15 +137,30 @@ export const InventoryView = () => {
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
       {/* Module Header & Subtabs */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5 pb-6 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-3">
-            <Package className="w-6 h-6 text-blue-600" />
+            <Package className="w-6 h-6 text-amber-500" />
             <span>Inventario, Productos & Recetas</span>
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-2xl leading-relaxed">
             Control de insumos, costeo de recetas y movimientos con deducción por POS.
           </p>
+        </div>
+
+        {/* Mini KPIs */}
+        <div className="flex flex-wrap gap-2 lg:justify-end shrink-0">
+          {[
+            { label: 'Insumos', value: ingredients.length, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10' },
+            { label: 'Stock bajo', value: ingredients.filter((i) => i.currentStock <= i.minStock).length, color: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-500/10' },
+            { label: 'Productos', value: products.length, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500/10' },
+            { label: 'Recetas', value: recipes.length, color: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-500/10' }
+          ].map((stat) => (
+            <div key={stat.label} className={`${stat.bg} rounded-xl px-3 py-1.5 flex items-center gap-1.5`}>
+              <span className={`text-base font-black ${stat.color}`}>{stat.value}</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">{stat.label}</span>
+            </div>
+          ))}
         </div>
 
         {/* Subtabs Buttons */}
@@ -154,7 +169,7 @@ export const InventoryView = () => {
             onClick={() => setActiveSubTab('insumos')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
               activeSubTab === 'insumos'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -164,7 +179,7 @@ export const InventoryView = () => {
             onClick={() => setActiveSubTab('productos')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
               activeSubTab === 'productos'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -174,7 +189,7 @@ export const InventoryView = () => {
             onClick={() => setActiveSubTab('recetas')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
               activeSubTab === 'recetas'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -184,7 +199,7 @@ export const InventoryView = () => {
             onClick={() => setActiveSubTab('movimientos')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
               activeSubTab === 'movimientos'
-                ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
+                ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -204,12 +219,12 @@ export const InventoryView = () => {
                 placeholder="Buscar insumo..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-2 pl-9 pr-4 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-2 pl-9 pr-4 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
             </div>
             <button
               onClick={() => setIsAddIngModalOpen(true)}
-              className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition flex items-center justify-center space-x-1.5"
+              className="w-full sm:w-auto bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-bold px-4 py-2.5 rounded-xl shadow transition flex items-center justify-center space-x-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>Nuevo Insumo</span>
@@ -271,7 +286,7 @@ export const InventoryView = () => {
                               setNewStockValue(ing.currentStock);
                               setIsStockModalOpen(true);
                             }}
-                            className="bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 text-blue-600 dark:text-blue-400 text-xs font-bold px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800 transition"
+                            className="bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-200 dark:border-amber-800/40 transition"
                           >
                             Modificar Stock
                           </button>
@@ -301,7 +316,7 @@ export const InventoryView = () => {
                   <span className="absolute top-2 right-2 bg-slate-950/80 backdrop-blur-md text-white text-xs font-black px-2.5 py-1 rounded-lg">
                     ${prod.price} MXN
                   </span>
-                  <span className="absolute bottom-2 left-2 bg-blue-600/90 text-white font-mono text-[10px] px-2 py-0.5 rounded font-bold">
+                  <span className="absolute bottom-2 left-2 bg-amber-600/90 text-white font-mono text-[10px] px-2 py-0.5 rounded font-bold">
                     {prod.code}
                   </span>
                 </div>
@@ -336,7 +351,7 @@ export const InventoryView = () => {
             </h3>
             <button
               onClick={() => setIsAddRecipeModalOpen(true)}
-              className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow transition flex items-center space-x-1"
+              className="bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-bold px-4 py-2 rounded-xl shadow transition flex items-center space-x-1"
             >
               <Plus className="w-4 h-4" />
               <span>Crear Receta</span>
@@ -374,7 +389,7 @@ export const InventoryView = () => {
                       <span className="font-medium text-slate-800 dark:text-slate-200">
                         {item.ingredientName}
                       </span>
-                      <span className="font-bold text-blue-600 dark:text-blue-400">
+                      <span className="font-bold text-amber-600 dark:text-amber-400">
                         {item.quantity} {item.unit}
                       </span>
                     </div>
@@ -420,7 +435,7 @@ export const InventoryView = () => {
                     switch (mov.type) {
                       case 'consumo_venta':
                         return (
-                          <span className="bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold px-2 py-0.5 rounded text-[10px] inline-flex items-center space-x-1">
+                          <span className="bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold px-2 py-0.5 rounded text-[10px] inline-flex items-center space-x-1">
                             <ArrowDownRight className="w-3 h-3" />
                             <span>Consumo POS</span>
                           </span>
@@ -486,7 +501,7 @@ export const InventoryView = () => {
                       <td className="p-3 text-slate-600 dark:text-slate-400 font-medium">
                         {mov.reason}
                         {mov.saleFolio ? (
-                          <span className="ml-1 text-[10px] font-mono text-blue-600 dark:text-blue-400 font-bold">
+                          <span className="ml-1 text-[10px] font-mono text-amber-600 dark:text-amber-400 font-bold">
                             [{mov.saleFolio}]
                           </span>
                         ) : null}
@@ -529,7 +544,7 @@ export const InventoryView = () => {
           </div>
           <button
             type="submit"
-            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-xl text-xs shadow transition"
+            className="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-2.5 rounded-xl text-xs shadow transition"
           >
             Guardar Cambio de Stock
           </button>
@@ -613,7 +628,7 @@ export const InventoryView = () => {
           </div>
           <button
             type="submit"
-            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-xl text-xs transition"
+            className="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-2.5 rounded-xl text-xs transition"
           >
             Guardar Insumo
           </button>
@@ -644,7 +659,7 @@ export const InventoryView = () => {
               <button
                 type="button"
                 onClick={addRecipeItemRow}
-                className="text-[11px] text-blue-600 font-bold hover:underline"
+                className="text-[11px] text-amber-600 font-bold hover:underline"
               >
                 + Agregar Insumo
               </button>
@@ -677,7 +692,7 @@ export const InventoryView = () => {
 
           <button
             type="submit"
-            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-xl text-xs transition"
+            className="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-2.5 rounded-xl text-xs transition"
           >
             Asociar y Guardar Receta
           </button>
