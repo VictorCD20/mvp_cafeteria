@@ -19,7 +19,7 @@ Prioridades: **M** must, **S** should, **L** later. Estimación en ideal days (1
 | REQ-09 | Estados operativos y financieros separados | M | `/pedidos`, `/preparacion` | T-09 Pagado antes de entregar sigue abierto operativamente |
 | REQ-10 | Mesa se libera solo al Cerrar o Cancelar | M | `/mesas` | T-10 Entregado sin pago mantiene la mesa ocupada |
 | REQ-11 | Cobrar con método único o mixto | M | `/cobro/:pedidoId` | T-11 Pago mixto suma exactamente al total; cambio correcto |
-| REQ-12 | Doble clic no duplica cobro | M | `/cobro/:pedidoId` | T-12 Dos clics → 1 pago; segundo click sin efecto |
+| REQ-12 | Doble clic y reintento tardío no duplican cobro | M | `/cobro/:pedidoId` | T-12 Dos clics → 1 pago; reintento con misma `operation_key` horas después devuelve el mismo pago |
 | REQ-13 | Dos cajas sobre mismo pedido | M | `/cobro/:pedidoId` | T-13 Una gana por versión; otra ve conflicto, no doble cobro |
 | REQ-14 | Reimprimir no genera venta nueva | M | Historial | T-14 Reimpresión asociada al mismo folio |
 | REQ-15 | Impresión fallida no revierte el cobro | M | `/cobro` | T-15 Impresora offline: venta queda, impresión reintenta |
@@ -32,17 +32,23 @@ Prioridades: **M** must, **S** should, **L** later. Estimación en ideal days (1
 | REQ-22 | Historial sin edición destructiva | M | Historial | T-22 No existe endpoint de borrado; devoluciones solamente |
 | REQ-23 | Catálogo con variantes y extras | S | `/pedido/:id` | T-23 Variantes y extras suman delta en servidor |
 | REQ-24 | Multi-cuenta por mesa | L | `/mesas` | T-24 Diseño documentado; implementación pospuesta |
-| REQ-25 | Offline de una caja | L | — | T-25 Decisión pendiente antes de prometer |
+| REQ-25 | Offline mínimo: borradores y recuperación | M | Global | T-25 Sin red se bloquean cobro/comanda; al reconectar se recuperan borradores y se reconcilian |
+| REQ-26 | Aislamiento por empresa/sucursal (anti-tenant hopping) | M | API/RLS | T-26 Usuario de empresa A no puede leer/escribir datos de empresa B por URL directa |
+| REQ-27 | Pago mixto desglosado | M | `/cobro/:pedidoId` | T-27 Σ `pago_parte.importe` = `pago.importe_total`; propina separada de venta |
+| REQ-28 | Devolución vinculada al pago original | M | Historial | T-28 Devolución no excede importe del pago original y desglosa por medio |
+| REQ-29 | Recibos y reimpresiones trazadas | M | Historial | T-29 Reimpresión no genera venta; queda en `recibo.reimpresiones_count` |
+| REQ-30 | Inventario reservado al enviar, consumido al preparar | M | Backoffice + `/preparacion` | T-30 Cancelación libera reserva; cancelación después de consumir genera merma |
 
 ## 2. Backlog por sprint (Gate B, requiere aprobación)
 
-### Sprint 1 · Fundaciones (M)
+### Sprint 1 · Fundaciones (M) — autorizado tras Gate A.1
 - SB1-01 Partir `CodiaContext` en `AuthContext`, `CatalogContext`, `OrderContext`, `CashShiftContext` — 2d
-- SB1-02 Introducir tipo `FaseUnoRole` y mapeo desde datos semilla — 1d
-- SB1-03 Esqueleto Supabase: proyecto, auth, tablas núcleo del §3 de Modelo de Datos — 3d
-- SB1-04 RPC `quote_sale`, `enviar_comanda`, `aplicar_pago`, `cerrar_pedido`, `cerrar_turno` — 4d
-- SB1-05 Configuración mínima de Admin (áreas, mesas, catálogo) — 3d
-- SB1-06 Semillas ficticias con tres usuarios — 0.5d
+- SB1-02 Introducir tipo `FaseUnoRole` y mapeo desde datos semilla; mantener tipos heredados `@deprecated` — 1d
+- SB1-03 Esqueleto Supabase: proyecto, auth, tablas núcleo del §3 de Modelo de Datos (incluye `caja_fisica`, `pago_parte`, `recibo`, `devolucion_parte`, `*_precio` históricos) — 3d
+- SB1-04 RPC `quote_sale` adaptado (precios históricos, variantes, extras, sin recálculo retroactivo), `enviar_comanda`, `aplicar_pago`, `marcar_entregado`, `cerrar_pedido`, `cerrar_turno`, `aplicar_devolucion` — 4d
+- SB1-05 Configuración mínima de Admin (áreas, mesas, catálogo, cajas físicas, impresoras) — 3d
+- SB1-06 Semillas ficticias con tres usuarios y una caja física — 0.5d
+- SB1-07 Middleware + RLS: aislamiento por `empresa_id` y `sucursal_id`; bloqueo server-side de rutas retiradas — 1.5d
 
 ### Sprint 2 · Navegación por rol (M)
 - SB2-01 `AppShell` + `RoleNav` + rutas por rol — 2d
@@ -62,11 +68,12 @@ Prioridades: **M** must, **S** should, **L** later. Estimación en ideal days (1
 - SB4-04 Corte de caja — 2d
 
 ### Sprint 5 · Blindaje (M)
-- SB5-01 Pruebas de concurrencia (doble clic, dos cajas) — 2d
-- SB5-02 Pruebas offline mínimas — 2d
+- SB5-01 Pruebas de concurrencia (doble clic, dos cajas, reintento tardío con misma `operation_key`) — 2d
+- SB5-02 Pruebas offline mínimas (borradores, bloqueo de cobro, reconciliación al reconectar) — 2d
 - SB5-03 Responsive final (360, 768, 1280) — 2d
 - SB5-04 Auditoría y logs — 1d
-- SB5-05 Piloto controlado — 2d
+- SB5-05 Pruebas de aislamiento inter-empresa/sucursal (T-26) — 1d
+- SB5-06 Piloto controlado con datos ficticios en entorno separado — 2d
 
 ## 3. Estrategia de pruebas
 

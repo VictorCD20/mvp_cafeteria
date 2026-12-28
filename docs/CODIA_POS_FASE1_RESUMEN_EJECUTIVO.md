@@ -7,11 +7,12 @@
 En `docs/` de la rama `proyecto`:
 
 1. [`CODIA_POS_FASE1_AUDITORIA_MVP.md`](./CODIA_POS_FASE1_AUDITORIA_MVP.md) — auditoría componente por componente.
-2. [`CODIA_POS_FASE1_SKILLS_INVENTARIO.md`](./CODIA_POS_FASE1_SKILLS_INVENTARIO.md) — skills y conectores reales + propuestas CODIA.
+2. [`CODIA_POS_FASE1_SKILLS_INVENTARIO.md`](./CODIA_POS_FASE1_SKILLS_INVENTARIO.md) — skills y conectores reales + propuesta consolidada.
 3. [`CODIA_POS_FASE1_ESPECIFICACION_OPERATIVA.md`](./CODIA_POS_FASE1_ESPECIFICACION_OPERATIVA.md) — alcance, roles, permisos, estados, navegación, fichas, botones.
 4. [`CODIA_POS_FASE1_MODELO_DATOS.md`](./CODIA_POS_FASE1_MODELO_DATOS.md) — modelo relacional propuesto, invariantes, transacciones críticas.
 5. [`CODIA_POS_FASE1_WIREFRAMES.md`](./CODIA_POS_FASE1_WIREFRAMES.md) — wireframes baja fidelidad en Markdown.
 6. [`CODIA_POS_FASE1_BACKLOG.md`](./CODIA_POS_FASE1_BACKLOG.md) — requisitos ↔ pantallas ↔ pruebas y plan por sprint.
+7. [`CODIA_POS_FASE1_GATE_A1_CHANGELOG.md`](./CODIA_POS_FASE1_GATE_A1_CHANGELOG.md) — correcciones aplicadas sobre la revisión de Víctor.
 
 ## 2. Hallazgos más relevantes
 
@@ -42,15 +43,14 @@ En `docs/` de la rama `proyecto`:
 
 ## 5. Siguiente paso recomendado
 
-- Revisar los documentos entregados.
-- Resolver las 8 preguntas de §4 o marcar cuáles pueden postergarse.
-- Autorizar formalmente el paso a **Gate B · Sprint 1** (fundaciones + Admin mínimo).
+- Revisar el `CODIA_POS_FASE1_GATE_A1_CHANGELOG.md` y confirmar que las correcciones responden a las 6 observaciones y las 8 preguntas.
+- Autorizar formalmente el paso a **Gate B · Sprint 1** (fundaciones + Admin mínimo + aislamiento multi-tenant).
 - Hasta esa autorización: ningún cambio funcional, sin merge a `main`, sin despliegues, sin migraciones.
 
 ## 6. Lo que Claude no pudo verificar
 
 - Existencia real de proyecto Supabase, credenciales y entornos separados.
-- Catálogo actualizado de skills del orquestador (no se accedió al repo externo sin autorización explícita de credenciales).
+- Catálogo del orquestador: el repo es **privado**; Víctor contrastó manualmente y confirmó que no existen las propuestas con esos nombres.
 - Hardware real de impresión y red interna del local.
 - Resultados de `ts-prune`/`knip` (no se ejecutaron para no modificar lockfiles).
 

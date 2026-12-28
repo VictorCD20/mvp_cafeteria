@@ -68,7 +68,7 @@ Veredicto: **R** = reutilizable casi tal cual · **A** = reutilizable con ajuste
 
 ## 4. Módulos y rutas a **retirar de la navegación operativa** en Fase 1
 
-No se elimina código; se desactiva su entrada desde el shell del empleado. La ruta `/codia-admin` seguirá disponible como diagnóstico interno. Los módulos conservan su estado `simulado` o `planeado` en `moduleState` y pueden regresar en fases posteriores.
+No se elimina código; se desactiva su entrada desde el shell del empleado **y además se blinda su acceso directo por URL** con un gate server-side (middleware o guard en RPC) que rechaza al usuario autenticado si su rol ≠ Administrador o la función no está habilitada para su empresa/sucursal. Ocultar del menú no es seguridad. La ruta `/codia-admin` seguirá disponible como diagnóstico interno, también gateada. Los módulos conservan su estado `simulado` o `planeado` en `moduleState` y pueden regresar en fases posteriores.
 
 - Cliente Consentido / Wallet / `loyalty`
 - Checador y Pre-nómina / `employees`, `/checador`
@@ -89,9 +89,10 @@ No se elimina código; se desactiva su entrada desde el shell del empleado. La r
 
 Pendiente verificar con `ts-prune` / `knip` (**no se ejecutó** para no alterar lockfile). Candidatos prima facie:
 
-- `src/context/ModuleStateContext.tsx` paralelo a `CodiaContext`.
 - `*.backup.ts` en `src/data/`.
-- Vistas listadas en §3 como **D**.
+- Vistas listadas en §3 como **D** (sólo se retiran del menú operativo, no se borra código).
+
+> **Erratum A.1 (2026-12-28):** `src/context/ModuleStateContext.tsx` **sí se utiliza** — está envolviendo la app desde `src/app/layout.tsx:4,32-34`. No está sin uso. Se queda como está hasta que exista la división por dominio del Sprint 1. Ningún componente se elimina en Gate A ni en Gate A.1.
 
 ## 7. Riesgos técnicos antes del Gate B
 

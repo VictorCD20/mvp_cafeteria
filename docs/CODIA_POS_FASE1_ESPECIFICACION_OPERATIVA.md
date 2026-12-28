@@ -42,13 +42,14 @@ El tipo heredado `UserRole` se marca `@deprecated` y se mapea 1:1 durante la mig
 | Enviar comanda a preparación | ✓ | ✓ | ✓ | API |
 | Marcar línea/pedido listo o entregado | ✓ | ✓ | ✓ | API |
 | Solicitar cuenta | ✓ | ✓ | ✓ | API |
-| Registrar cobro / reimprimir recibo | ✓ | ✓ | ✗ por defecto | API |
-| Aplicar descuento excepcional | ✓ | Solicita | Solicita | API + auditoría |
+| Registrar cobro / reimprimir recibo | ✓ | ✓ | ✗ (Mesero solo solicita cuenta) | API |
+| Aplicar descuento excepcional | ✓ autoriza | Solicita | Solicita | API + auditoría |
+| Aplicar promoción preconfigurada | ✓ configura | Automática | Automática | Motor en servidor |
 | Cancelar pedido con cobro | ✓ | Solicita | Solicita | API + auditoría |
 | Cerrar turno | ✓ | ✓ (su turno) | — | API |
 | Reportes globales | ✓ | — | — | Fuera de Fase 1 |
 
-> La facultad "Caja también cobra" del Mesero queda como **flag configurable por Admin** y permanece desactivada por defecto en Fase 1.
+> **A.1 — decisión confirmada por Víctor:** Solo Caja y Administrador cobran. El Mesero únicamente solicita cuenta. No se expone flag opcional en Fase 1.
 
 ---
 
@@ -63,8 +64,7 @@ stateDiagram-v2
     Abierto --> EnPreparacion: Enviar comanda
     EnPreparacion --> Listo: Marcar listo
     Listo --> Entregado: Marcar entregado
-    Entregado --> Cerrado: Pago total aplicado
-    Abierto --> Cerrado: Pago total aplicado (mostrador)
+    Entregado --> Cerrado: Pago total aplicado y entrega confirmada
     Abierto --> Cancelado: Cancelación autorizada
     EnPreparacion --> Cancelado: Cancelación autorizada
     Entregado --> Cancelado: Devolución autorizada
@@ -72,10 +72,11 @@ stateDiagram-v2
     Cancelado --> [*]
 ```
 
-Reglas:
+Reglas (corregidas en A.1):
+- Ningún pedido pasa a **Cerrado** solo por estar pagado. Un pedido **mostrador** o **para llevar** que ya se cobró sigue abierto operativamente hasta que se marque **Entregado**.
 - Un pedido **entregado** sigue abierto si no está cobrado.
-- Un pedido **pagado** sigue en preparación si no está entregado.
-- La mesa se libera **solo** al Cerrar o Cancelar.
+- Un pedido **pagado** sigue en preparación / listo hasta que se entregue.
+- La mesa (o el ticket mostrador) se libera **solo** al Cerrar o Cancelar.
 - "Cuenta solicitada" es un indicador operativo, no un estado.
 
 ### 3.2 Estado financiero (derivado de movimientos, no de un botón)
@@ -215,10 +216,13 @@ Cada ficha contiene: objetivo, rol, ruta propuesta, datos, botones, estados y pr
 - **Regla:** nunca eliminar ventas; sólo movimientos compensatorios.
 
 ### 6.9 Cierre de turno (`/caja/cierre`)
-- **Objetivo:** cuadrar fondo y confirmar corte.
-- **Datos:** resumen por medio de pago, entradas y retiros, efectivo contado, diferencia.
+- **Objetivo:** cuadrar fondo y confirmar corte de la **caja física** (dispositivo + usuario + fondo) a la que pertenece el turno.
+- **Datos:** resumen por medio de pago (efectivo, tarjeta externa, transferencia, mixto desglosado), entradas y retiros, efectivo contado, diferencia.
 - **Botones:** Confirmar corte · Reimprimir reporte.
-- **Regla:** no cerrar turno con pedidos en preparación sin confirmación de Admin.
+- **Reglas (A.1):**
+  - No se puede cerrar turno si existen pedidos **Abiertos**, **EnPreparacion** o **Listos** asociados a esa caja. Mostrar lista y bloquear hasta reasignar, entregar o cancelar con autorización.
+  - Un pedido **Entregado y Cerrado** con cobro atribuido al turno es el único estado terminal admisible para cierre.
+  - Las diferencias se preservan y auditan; no se compensan automáticamente.
 
 ### 6.10 Administración mínima (`/admin/*`)
 Submódulos: áreas y mesas, catálogo (producto/variante/extra/precio), usuarios y perfiles, estaciones e impresoras, reglas de descuento aprobado.
@@ -233,7 +237,7 @@ Submódulos: áreas y mesas, catálogo (producto/variante/extra/precio), usuario
 | Enviar a preparación | Hay líneas nuevas | Sin cambios | "Enviando…" | Muestra folio/estación | Reintenta con misma clave |
 | Guardar pedido | Cambios pendientes | Sin cambios | "Guardando…" | Confirma guardado | Retiene cambios en pantalla |
 | Solicitar cuenta | Pedido en Abierto o Entregado | Pagado/Cerrado | spinner | Marca indicador | Toast |
-| Cobrar | Rol Caja + turno + saldo>0 | Rol Mesero | spinner | Muestra cambio y recibo | Toast; libera idempotencia tras 60s |
+| Cobrar | Rol Caja/Admin + turno + saldo>0 | Rol Mesero | spinner | Muestra cambio y recibo | Toast; la clave idempotente **nunca** se libera: un reintento posterior reconoce y devuelve el pago previamente aplicado |
 | Marcar entregado | Pedido Listo | Fuera de estado | — | Avanza estado | Toast |
 | Cancelar | Autorización Admin | Pedido pagado sin devolución | Dialog motivo | Registra motivo y folio | Toast |
 | Reimprimir | Pedido existe | — | spinner | Imprime | Toast |
@@ -256,6 +260,13 @@ Convenciones comunes: hit target ≥ 44 px, ícono + texto, foco visible, contra
 - Computadora: columnas pedidos + cobro.
 - Táctil 44 × 44 px mínimo, foco teclado, contraste AA, no depender solo de color.
 - Indicador de conexión siempre visible; estados offline explícitos (nunca "guardado" sin ack).
+
+### 9.1 Política offline mínima (A.1 — decisión confirmada)
+
+- **Permitido sin red:** redactar borradores de pedido, editar líneas no enviadas y conservarlos localmente.
+- **Bloqueado sin red:** enviar comanda confirmada al servidor, cobrar, aplicar devoluciones, cerrar turno.
+- Al reconectarse, la aplicación recupera órdenes locales y propone reconciliarlas (enviar, descartar o fusionar). No se declara ninguna venta como guardada hasta recibir ack del servidor con `operation_key`.
+- Offline completo (caja operando sin red con cobros) queda explícitamente **fuera de Fase 1**.
 
 ---
 
