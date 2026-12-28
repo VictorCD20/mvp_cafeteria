@@ -24,11 +24,15 @@ export function createCashShiftRepo(opts: { dataDir?: string } = {}): CashShiftR
   return {
     get,
     openByCaja,
-    upsert(txn: Txn, turno: TurnoCaja): void {
-      // repoKey es la carpeta de la entidad (relativa a sucursal).
-      txn.stage('turnos', turno.id, null /* prev leído externamente si se requiere */, turno);
+    async upsert(txn: Txn, turno: TurnoCaja): Promise<void> {
+      // Lee la versión actual dentro del lock; si existe, la actualiza con
+      // from_version correcta (previene from_version:null sobre un registro vivo,
+      // que causaría ConflictError en el WAL).
+      const prev = await txn.read<TurnoCaja>('turnos', turno.id);
+      txn.stage('turnos', turno.id, prev, turno);
     },
     appendMovimiento(txn: Txn, mov: MovimientoCaja): void {
+      // Los movimientos son append-only por id único; siempre nuevos.
       txn.stage('movimientos_caja', mov.id, null, mov);
     },
   };

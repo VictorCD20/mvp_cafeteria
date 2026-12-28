@@ -46,12 +46,22 @@ const POINTS_DISCARDED: CrashPoint[] = [
   'before_commit',
 ];
 
+/** Verifica que el hijo crasheó EN el punto esperado, no en cualquier otro lado.
+ *  La prueba del punto es el marcador `CRASHING at <point>` que el runner emite
+ *  justo antes de SIGKILL. Un exit 0, o la ausencia del marcador, invalida el test. */
+function assertCrashedAt(r: { exitCode: number | null; signal: NodeJS.Signals | null; stderr: string }, point: string): void {
+  assert.notEqual(r.exitCode, 0, `el hijo terminó con exit 0, no crasheó. stderr=${r.stderr}`);
+  assert.ok(
+    r.stderr.includes(`CRASHING at ${point}`),
+    `el hijo no reportó crash en el punto esperado "${point}". exit=${r.exitCode} signal=${r.signal} stderr=${r.stderr}`,
+  );
+}
+
 for (const point of POINTS_DISCARDED) {
   test(`crash REAL (SIGKILL) en ${point}: nada vivo, wal/ se barre en otro proceso`, () => {
     const dir = mkDataDir();
     const r = runChildCrash(dir, point, point);
-    // El hijo debió morir por SIGKILL.
-    assert.ok(r.exitCode !== 0 || r.signal === 'SIGKILL' || r.signal === null, `exit=${r.exitCode} signal=${r.signal}`);
+    assertCrashedAt(r, point);
     // El árbol vivo no debe tener los archivos de la transacción.
     assert.equal(read(dir, `txn-${point}-a.json`), null);
     assert.equal(read(dir, `txn-${point}-b.json`), null);
@@ -68,7 +78,7 @@ for (const point of POINTS_WITH_RECOVERY) {
   test(`crash REAL (SIGKILL) en ${point}: recuperación en otro proceso aplica la transacción`, () => {
     const dir = mkDataDir();
     const r = runChildCrash(dir, point, point);
-    assert.ok(r.exitCode !== 0 || r.signal === 'SIGKILL' || r.signal === null, `exit=${r.exitCode} signal=${r.signal}`);
+    assertCrashedAt(r, point);
     // Puede que algún rename ya haya ocurrido o no (depende del punto).
     // La recuperación debe dejar los tres archivos en versión 1.
     const rec = recoverPending(dir);

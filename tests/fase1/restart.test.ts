@@ -48,10 +48,13 @@ test('abrir turno + SIGKILL antes de APPLIED: otro proceso recupera y lo lee', a
   const opKey = `abrir-${turnoId}`;
   const payload = { scope, actor, turno, opKey };
 
-  // 1) Proceso A: ejecuta y se mata ANTES de APPLIED.
+  // 1) Proceso A: ejecuta y se mata ANTES de APPLIED. El marcador CRASHING at
+  //    prueba que el crash ocurrió en el punto esperado (no en una excepción
+  //    accidental ni en un exit 0).
   const r = runChild(dir, 'before_applied', payload);
-  assert.ok(r.exitCode !== 0 || r.signal === 'SIGKILL' || r.signal === null,
-    `hijo no crasheó como esperado: exit=${r.exitCode} signal=${r.signal} stderr=${r.stderr}`);
+  assert.notEqual(r.exitCode, 0, `exit 0: ${r.stderr}`);
+  assert.ok(r.stderr.includes('CRASHING at before_applied'),
+    `no crasheó en before_applied: exit=${r.exitCode} signal=${r.signal} stderr=${r.stderr}`);
 
   // 2) Proceso B (este test runner): arranca "en frío" y recupera.
   const rec = recoverPending(dir);
@@ -94,8 +97,9 @@ test('reintento con misma operation_key tras recuperación devuelve lo previo', 
 
   // Primer intento crashea tras COMMIT. Recovery aplica.
   const r1 = runChild(dir, 'between_commit_and_first_rename', payload);
-  assert.ok(r1.exitCode !== 0 || r1.signal === 'SIGKILL' || r1.signal === null,
-    `hijo no crasheó: exit=${r1.exitCode} signal=${r1.signal} stderr=${r1.stderr}`);
+  assert.notEqual(r1.exitCode, 0, `exit 0: ${r1.stderr}`);
+  assert.ok(r1.stderr.includes('CRASHING at between_commit_and_first_rename'),
+    `no crasheó en between_commit_and_first_rename: stderr=${r1.stderr}`);
   const rec = recoverPending(dir);
   assert.equal(rec.recovered, 1, `recovered=${rec.recovered} stderr del hijo: ${r1.stderr}`);
 

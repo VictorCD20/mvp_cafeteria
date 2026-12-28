@@ -106,7 +106,9 @@ export interface ReceiptRepo {
 export interface CashShiftRepo {
   openByCaja(scope: TenancyScope, caja_fisica_id: Id): Promise<TurnoCaja | null>;
   get(scope: TenancyScope, id: Id): Promise<TurnoCaja | null>;
-  upsert(txn: Txn, turno: TurnoCaja): void;
+  /** Crea o actualiza: lee la versión actual dentro del txn para evitar
+   *  from_version:null sobre un registro existente. Idempotente para el mismo contenido. */
+  upsert(txn: Txn, turno: TurnoCaja): Promise<void>;
   appendMovimiento(txn: Txn, mov: MovimientoCaja): void;
 }
 

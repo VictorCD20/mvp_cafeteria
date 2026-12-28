@@ -8,7 +8,8 @@ import type {
 } from '../contracts.ts';
 import { commitAtomic, type StagedWrite } from './wal.ts';
 import { encodeEnvelope, readVersioned, readAll as storeReadAll, opKeysPath, auditPath } from './store.ts';
-import { getDataDir } from './paths.ts';
+import { getDataDir, safeJoin } from './paths.ts';
+import { acquire } from './lockfile.ts';
 
 interface StageEntry {
   repoKey: string;
@@ -125,18 +126,39 @@ export function createJsonTxnRunner(opts: { dataDir?: string } = {}): TxnRunner 
     operation_key: string | null,
     work: TxnWork<R>,
   ): Promise<R> {
-    // Early exit idempotente: si la operación ya se aplicó, devolvemos el resultado previo.
-    if (operation_key) {
-      const idx = readVersioned<OpKeyIndex>(opKeysPath(scope.empresa_id, scope.sucursal_id), dataDir);
-      const prior = idx?.value?.[operation_key];
-      if (prior) {
-        // Reconstruimos el resultado leyendo el estado final del registro afectado.
-        const rel = `empresas/${scope.empresa_id}/sucursales/${scope.sucursal_id}/${prior.entidad}/${prior.id}.json`;
-        const envelope = readVersioned<unknown>(rel, dataDir);
-        if (envelope) return envelope.value as R;
-      }
-    }
+    // Idempotencia bajo lock: si operation_key viene, tomamos el lock exclusivo
+    // del índice ANTES de leer. Dos solicitudes simultáneas con la misma clave
+    // se serializan y la segunda ve el resultado de la primera.
+    const txnId = newId();
+    const opKeysAbs = safeJoin(dataDir, opKeysPath(scope.empresa_id, scope.sucursal_id));
+    const opKeyLock = operation_key
+      ? await acquire(dataDir, opKeysAbs, txnId, 'exclusive')
+      : null;
 
+    try {
+      if (operation_key) {
+        const idx = readVersioned<OpKeyIndex>(opKeysPath(scope.empresa_id, scope.sucursal_id), dataDir);
+        const prior = idx?.value?.[operation_key];
+        if (prior) {
+          const rel = `empresas/${scope.empresa_id}/sucursales/${scope.sucursal_id}/${prior.entidad}/${prior.id}.json`;
+          const envelope = readVersioned<unknown>(rel, dataDir);
+          if (envelope) return envelope.value as R;
+        }
+      }
+
+      return await runWork<R>(scope, actor, operation_key, work, txnId);
+    } finally {
+      opKeyLock?.release();
+    }
+  }
+
+  async function runWork<R>(
+    scope: TenancyScope,
+    actor: Id,
+    operation_key: string | null,
+    work: TxnWork<R>,
+    txnId: string,
+  ): Promise<R> {
     const state: TxnState = { stages: new Map(), opKey: null, opResult: null, audit: [] };
     const txn = makeTxn(scope, actor, state, dataDir);
     const result = await work(txn);
@@ -174,7 +196,10 @@ export function createJsonTxnRunner(opts: { dataDir?: string } = {}): TxnRunner 
 
     if (writes.length === 0) return result;
 
-    await commitAtomic(writes, { dataDir });
+    // El op_id del WAL es el mismo txnId: así el lock exclusivo que ya
+    // tenemos sobre operation_keys.json se considera reentrante y commitAtomic
+    // no se queda esperándose a sí mismo.
+    await commitAtomic(writes, { dataDir, op_id: txnId });
     return result;
   }
 

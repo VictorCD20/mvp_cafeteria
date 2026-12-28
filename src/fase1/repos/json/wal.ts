@@ -93,6 +93,9 @@ function readFileOrNull(p: string): string | null {
 export interface WalOptions {
   dataDir?: string;
   crashHook?: CrashHook;
+  /** Si el caller ya tiene un op_id (p. ej. TxnRunner con locks pre-adquiridos),
+   *  lo reusamos aquí para que los locks sean reentrantes. */
+  op_id?: string;
 }
 
 /**
@@ -107,7 +110,7 @@ export async function commitAtomic(
   const crash = opts.crashHook ?? _defaultCrashHook;
   if (writes.length === 0) throw new Error('commitAtomic sin writes');
 
-  const op_id = randomUUID();
+  const op_id = opts.op_id ?? randomUUID();
   const walDir = safeJoin(dataDir, WAL, op_id);
   const stageDir = safeJoin(walDir, 'stage');
 
