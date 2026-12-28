@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# CODIA Fase 1 - persistencia local JSON (no versionar)
+/data/
