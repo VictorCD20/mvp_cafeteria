@@ -68,19 +68,25 @@ export interface UserRepo {
   byLogin(scope: TenancyScope, login: string): Promise<Usuario | null>;
   byId(id: Id): Promise<Usuario | null>;
   listBySucursal(scope: TenancyScope): Promise<Usuario[]>;
-  upsert(txn: Txn, user: Usuario): void;
+  /** Crea o actualiza. Incrementa rol_rev cuando cambia rol o activo. */
+  upsert(txn: Txn, user: Usuario): Promise<void>;
+  /** Actualiza contador de fallos y ventana de bloqueo tras un intento de login. */
+  recordLoginAttempt(txn: Txn, user_id: Id, outcome: 'success' | 'fail'): Promise<void>;
 }
 
 export interface CatalogRepo {
   listAreas(scope: TenancyScope): Promise<Area[]>;
-  upsertArea(txn: Txn, area: Area): void;
+  upsertArea(txn: Txn, area: Area): Promise<void>;
   listMesas(scope: TenancyScope): Promise<Mesa[]>;
-  upsertMesa(txn: Txn, mesa: Mesa): void;
+  upsertMesa(txn: Txn, mesa: Mesa): Promise<void>;
   listCajas(scope: TenancyScope): Promise<CajaFisica[]>;
-  upsertCaja(txn: Txn, caja: CajaFisica): void;
+  upsertCaja(txn: Txn, caja: CajaFisica): Promise<void>;
   listCategorias(scope: TenancyScope): Promise<Categoria[]>;
+  upsertCategoria(txn: Txn, cat: Categoria): Promise<void>;
   listProductos(scope: TenancyScope): Promise<Producto[]>;
+  upsertProducto(txn: Txn, p: Producto): Promise<void>;
   listProductoPrecios(scope: TenancyScope): Promise<ProductoPrecio[]>;
+  upsertProductoPrecio(txn: Txn, pp: ProductoPrecio): Promise<void>;
   listVariantes(scope: TenancyScope): Promise<Variante[]>;
   listVariantePrecios(scope: TenancyScope): Promise<VariantePrecio[]>;
   listExtras(scope: TenancyScope): Promise<Extra[]>;

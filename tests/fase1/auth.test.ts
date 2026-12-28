@@ -46,7 +46,7 @@ test('issueSession/verifySession: token válido se verifica', () => withEnv({ CO
   const sub = newId();
   const empresa_id = newId();
   const sucursal_id = newId();
-  const token = issueSession({ sub, rol: 'caja', empresa_id, sucursal_id });
+  const token = issueSession({ sub, rol: 'caja', empresa_id, sucursal_id, rol_rev: 1 });
   const payload = verifySession(token);
   assert.equal(payload.sub, sub);
   assert.equal(payload.rol, 'caja');
@@ -54,14 +54,14 @@ test('issueSession/verifySession: token válido se verifica', () => withEnv({ CO
 }));
 
 test('verifySession: firma manipulada rechaza', () => withEnv({ CODIA_SESSION_SECRET: SESSION_SECRET }, () => {
-  const token = issueSession({ sub: newId(), rol: 'caja', empresa_id: newId(), sucursal_id: newId() });
+  const token = issueSession({ sub: newId(), rol: 'caja', empresa_id: newId(), sucursal_id: newId(), rol_rev: 1 });
   const [b64, sig] = token.split('.');
   const bad = sig.replace(/.$/, sig.slice(-1) === 'A' ? 'B' : 'A');
   assert.throws(() => verifySession(`${b64}.${bad}`), InvalidSessionError);
 }));
 
 test('verifySession: payload manipulado rechaza (firma no cuadra)', () => withEnv({ CODIA_SESSION_SECRET: SESSION_SECRET }, () => {
-  const token = issueSession({ sub: newId(), rol: 'caja', empresa_id: newId(), sucursal_id: newId() });
+  const token = issueSession({ sub: newId(), rol: 'caja', empresa_id: newId(), sucursal_id: newId(), rol_rev: 1 });
   const [b64, sig] = token.split('.');
   const originalPayload = JSON.parse(Buffer.from(b64, 'base64url').toString('utf8'));
   const tampered = { ...originalPayload, rol: 'administrador' };  // intento de escalar privilegio
@@ -70,14 +70,14 @@ test('verifySession: payload manipulado rechaza (firma no cuadra)', () => withEn
 }));
 
 test('verifySession: token expirado rechaza', () => withEnv({ CODIA_SESSION_SECRET: SESSION_SECRET }, () => {
-  const token = issueSession({ sub: newId(), rol: 'caja', empresa_id: newId(), sucursal_id: newId() }, 1);
+  const token = issueSession({ sub: newId(), rol: 'caja', empresa_id: newId(), sucursal_id: newId(), rol_rev: 1 }, 1);
   const future = () => Math.floor(Date.now() / 1000) + 3600;
   assert.throws(() => verifySession(token, future), InvalidSessionError);
 }));
 
 test('verifySession: secreto distinto rechaza', () => {
   const token = withEnv({ CODIA_SESSION_SECRET: SESSION_SECRET }, () =>
-    issueSession({ sub: newId(), rol: 'caja', empresa_id: newId(), sucursal_id: newId() }));
+    issueSession({ sub: newId(), rol: 'caja', empresa_id: newId(), sucursal_id: newId(), rol_rev: 1 }));
   withEnv({ CODIA_SESSION_SECRET: 'b'.repeat(64) }, () => {
     assert.throws(() => verifySession(token), InvalidSessionError);
   });
@@ -87,22 +87,22 @@ test('verifySession: secreto distinto rechaza', () => {
 
 test('assertScopeMatches: misma empresa y sucursal pasa', () => {
   const empresa_id = newId(); const sucursal_id = newId();
-  const session = { sub: 'u' as Id, rol: 'caja' as const, empresa_id, sucursal_id, iat: 0, exp: 0 };
+  const session = { sub: 'u' as Id, rol: 'caja' as const, empresa_id, sucursal_id, rol_rev: 1, iat: 0, exp: 0 };
   assert.doesNotThrow(() => assertScopeMatches(session, { empresa_id, sucursal_id }));
 });
 
 test('assertScopeMatches: distinta empresa lanza TenancyError', () => {
-  const session = { sub: 'u' as Id, rol: 'caja' as const, empresa_id: newId(), sucursal_id: newId(), iat: 0, exp: 0 };
+  const session = { sub: 'u' as Id, rol: 'caja' as const, empresa_id: newId(), sucursal_id: newId(), rol_rev: 1, iat: 0, exp: 0 };
   assert.throws(() => assertScopeMatches(session, { empresa_id: newId(), sucursal_id: session.sucursal_id }), TenancyError);
 });
 
 test('assertScopeMatches: distinta sucursal lanza TenancyError', () => {
-  const session = { sub: 'u' as Id, rol: 'caja' as const, empresa_id: newId(), sucursal_id: newId(), iat: 0, exp: 0 };
+  const session = { sub: 'u' as Id, rol: 'caja' as const, empresa_id: newId(), sucursal_id: newId(), rol_rev: 1, iat: 0, exp: 0 };
   assert.throws(() => assertScopeMatches(session, { empresa_id: session.empresa_id, sucursal_id: newId() }), TenancyError);
 });
 
 test('assertEntityInScope: rechaza entidad de otra empresa aun si existe el id', () => {
-  const session = { sub: 'u' as Id, rol: 'caja' as const, empresa_id: newId(), sucursal_id: newId(), iat: 0, exp: 0 };
+  const session = { sub: 'u' as Id, rol: 'caja' as const, empresa_id: newId(), sucursal_id: newId(), rol_rev: 1, iat: 0, exp: 0 };
   const entidadAjena = { empresa_id: newId(), sucursal_id: session.sucursal_id };
   assert.throws(() => assertEntityInScope(session, entidadAjena), TenancyError);
 });

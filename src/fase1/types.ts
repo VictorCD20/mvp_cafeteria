@@ -58,9 +58,15 @@ export interface Usuario {
   rol: FaseUnoRole;
   nombre: string;
   login: string;              // identificador corto (usuario o PIN alias)
-  pin_hash: string;           // argon2id
+  pin_hash: string;           // argon2id/scrypt
   activo: boolean;
   created_at: IsoDateTime;
+  /** Incrementa con cada cambio de rol o `activo`. Las sesiones viejas quedan
+   *  invalidadas al no coincidir con este número, sin eliminar el usuario. */
+  rol_rev: number;
+  /** Autenticación local: intentos fallidos consecutivos y ventana de bloqueo. */
+  fallos_consecutivos: number;
+  bloqueado_hasta: IsoDateTime | null;
 }
 
 export interface Area {

@@ -11,6 +11,9 @@ export interface SessionPayload {
   rol: FaseUnoRole;
   empresa_id: Id;
   sucursal_id: Id;
+  /** Snapshot de Usuario.rol_rev al emitir la sesión. Si el usuario cambia
+   *  de rol o es desactivado, rol_rev avanza y esta sesión queda revocada. */
+  rol_rev: number;
   iat: number;          // segundos epoch
   exp: number;          // segundos epoch
 }

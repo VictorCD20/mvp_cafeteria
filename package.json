@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/*.test.ts"
+    "test": "node --test tests/*.test.ts tests/fase1/*.test.ts",
+    "seed:fase1": "node --experimental-strip-types src/fase1/seed.ts"
   },
   "dependencies": {
     "lucide-react": "^1.49.0",
