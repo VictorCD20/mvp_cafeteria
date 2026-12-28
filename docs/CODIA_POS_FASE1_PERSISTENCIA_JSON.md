@@ -5,6 +5,11 @@
 
 **A.2.1 (hallazgo de Víctor):** el algoritmo de journal anterior podía dejar archivos a medio aplicar si el proceso caía entre escrituras y antes del `commit`. §5 reescribe el protocolo como write-ahead log con staging separado del árbol vivo; §9 ajusta los backups para que capturen vistas consistentes; §5.5 integra la idempotencia y §5.6 la auditoría dentro de la misma transacción.
 
+**A.2.2 (lineamientos de Sprint 1 confirmados por Víctor):**
+- **Bloqueos efectivos durante toda la lectura/transacción:** el lock de cada path se adquiere al iniciar la lectura (no solo al escribir) y se libera hasta `APPLIED` o hasta liberar por recuperación; cualquier request que toque esos paths espera.
+- **Recuperación ante caídas verificable:** la suite de §5.7 es obligatoria antes de habilitar cobros y se ejecuta en CI del Sprint 1.
+- **Solo backup con escrituras detenidas** (cold backup, §9). El modo caliente queda **fuera** de Fase 1 y se evaluará en una fase posterior.
+
 ## 1. Objetivos
 
 1. Entregar un POS funcional, auditable y con reinicios seguros usando solo archivos locales.
@@ -171,10 +176,12 @@ Antes de aceptar cualquier request:
 
 Invariante: el árbol vivo solo cambia después de que `COMMIT` está en disco. Por tanto, una caída antes de `COMMIT` no deja escrituras parciales y una caída después deja la operación recuperable hasta completarla.
 
-### 5.4 Bloqueo coherente de lecturas y escrituras
+### 5.4 Bloqueo coherente de lecturas y escrituras (A.2.2)
 
 - Toda lectura pasa por el repositorio, no por `fs.readFile` directo.
-- El repositorio consulta primero `data/_meta/wal_index.json` (mapa `path → op_id en curso`) actualizado dentro del lock de la fase PREPARE.
+- El repositorio toma el lock del path **al comenzar la lectura** (modo compartido) y lo mantiene hasta que la operación que la motive termine. No existen lecturas "al vuelo" sin lock.
+- Durante una operación que vaya a escribir, el lock se escala a exclusivo al iniciar PREPARE y se conserva hasta `APPLIED`.
+- El repositorio consulta además `data/_meta/wal_index.json` (mapa `path → op_id en curso`) actualizado dentro del lock de PREPARE.
 - Si un `path` está en una operación **sin `APPLIED`**, el lector espera hasta que la recuperación o la fase APPLY lo liberen. Timeout acotado con error claro.
 - Los readers nunca ven `stage/*`; solo el árbol vivo.
 - Los locks de PREPARE se mantienen hasta `APPLIED` o liberación tras recuperación.
@@ -239,7 +246,7 @@ Procedimiento:
 
 `scripts/restore.ts` valida `schema_version`, verifica `sha256` por archivo y restaura a un directorio vacío; se niega a restaurar sobre un `CODIA_DATA_DIR` con datos distintos. Al arrancar el servidor sobre la restauración, la recuperación del §5.3 debe quedar en vacío.
 
-Para backups continuos (hot): se aprovecha la propiedad del WAL — basta copiar primero `data/` sin `wal/`, luego `wal/`, siempre en ese orden; la recuperación al restaurar garantiza consistencia.
+El modo "hot backup" (sin detener escrituras) queda **excluido de Fase 1** por decisión de Víctor (A.2.2). Fase 1 opera exclusivamente con el procedimiento de backup en frío descrito arriba.
 
 Semilla ficticia vive en `data/seed/` y puede reinstalarse con `scripts/seed.ts` (solo entorno dev/test).
 
