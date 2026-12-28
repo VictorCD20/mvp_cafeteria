@@ -22,6 +22,12 @@ export interface CrashHook {
 
 export const noopCrashHook: CrashHook = { at() {} };
 
+let _defaultCrashHook: CrashHook = noopCrashHook;
+/** Fija un crash hook por defecto para este proceso. Solo para pruebas. */
+export function setDefaultCrashHook(hook: CrashHook): void {
+  _defaultCrashHook = hook;
+}
+
 export interface StagedWrite {
   /** Path lógico dentro de dataDir (p. ej. "empresas/<id>/pedidos/<pid>.json"). */
   relPath: string;
@@ -98,7 +104,7 @@ export async function commitAtomic(
   opts: WalOptions = {},
 ): Promise<CommitResult> {
   const dataDir = opts.dataDir ?? getDataDir();
-  const crash = opts.crashHook ?? noopCrashHook;
+  const crash = opts.crashHook ?? _defaultCrashHook;
   if (writes.length === 0) throw new Error('commitAtomic sin writes');
 
   const op_id = randomUUID();
