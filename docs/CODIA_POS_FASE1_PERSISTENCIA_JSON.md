@@ -1,7 +1,9 @@
 # CODIA POS · Fase 1 — Persistencia local JSON (server-side)
 
-**Versión:** 1.0 · **Rama:** `proyecto` · **Fecha:** 2026-12-28
+**Versión:** 1.1 (A.2.1) · **Rama:** `proyecto` · **Fecha:** 2026-12-28
 **Decisión:** A.2. Fase 1 opera **sin Supabase**. Toda la persistencia vive en archivos JSON manejados por el servidor Next.js. Supabase/Postgres se construye por ingeniería inversa en el Sprint 6.
+
+**A.2.1 (hallazgo de Víctor):** el algoritmo de journal anterior podía dejar archivos a medio aplicar si el proceso caía entre escrituras y antes del `commit`. §5 reescribe el protocolo como write-ahead log con staging separado del árbol vivo; §9 ajusta los backups para que capturen vistas consistentes; §5.5 integra la idempotencia y §5.6 la auditoría dentro de la misma transacción.
 
 ## 1. Objetivos
 
@@ -106,7 +108,9 @@ Un archivo por entidad para registros transaccionales (pedidos, pagos, recibos, 
 - `version` bump obligatorio en cada escritura; conflictos se detectan comparando antes de guardar.
 - IDs estables: UUID v7 (ordenado por tiempo) generados en servidor; nunca re-emitir.
 
-## 5. Escritura atómica
+## 5. Escritura atómica (write-ahead log, corregido A.2.1)
+
+### 5.1 Escritura atómica de un solo archivo
 
 Algoritmo (`writeAtomic(path, content)`):
 1. Resolver `path` dentro de `CODIA_DATA_DIR` (rechaza traversal).
@@ -118,9 +122,90 @@ Algoritmo (`writeAtomic(path, content)`):
 7. `fsync(directorio)`.
 8. Liberar lock.
 
-Para operaciones que tocan varios archivos (ej. `aplicar_pago` escribe `pago`, `pago_parte[]`, `recibo`, `movimiento_caja` y actualiza `pedido`):
-- Se usa un **journal**: `data/_meta/journal/<op_id>.jsonl` describe cambios → se aplican en orden → journal se marca `commit` → al final se eliminan temporales.
-- Si el proceso cae a mitad, al iniciar se replican los journal `commit` y se descartan los que no llegaron a `commit`.
+### 5.2 Transacciones multi-archivo — write-ahead log con recuperación real
+
+Observación de Víctor (correcta): escribir varios archivos **antes** de marcar `commit` deja mitades en disco si el proceso cae; descartar el journal en el arranque no deshace lo ya escrito. Corrección:
+
+**Principio:** nunca se toca un archivo de destino hasta que el log de intención esté íntegro y marcado `commit`. Durante la operación los lectores no ven cambios parciales porque todas las escrituras van primero a un área de staging separada del árbol vivo.
+
+Estructura:
+
+```
+data/_meta/
+  wal/
+    <op_id>/
+      intent.json         # plan completo: archivos, versiones origen, checksum destino
+      stage/<path-hash>   # contenido final por archivo destino (uno por path)
+      COMMIT              # marcador de corte (archivo vacío, fsync)
+      APPLIED             # marcador de aplicación completa
+```
+
+Fases:
+
+1. **PREPARE.**
+   1. Generar `op_id` UUID v7.
+   2. Tomar locks en **todos** los paths objetivo + `operation_keys.json` + `audit/<yyyy-mm>.jsonl` en orden canónico (previene deadlocks).
+   3. Leer versión actual de cada archivo; abortar si cualquier `expected_version` no coincide (`ConflictError`).
+   4. Calcular contenido final de cada archivo (incluida la entrada en `operation_keys` y la línea de auditoría) y escribirlos en `wal/<op_id>/stage/<path-hash>` con `fsync`.
+   5. Escribir `wal/<op_id>/intent.json` con la lista exacta de `{ path, path-hash, from_version, to_version, sha256_destino }` y `fsync`.
+   6. `fsync` del directorio `wal/<op_id>/`.
+2. **COMMIT.**
+   1. Crear `wal/<op_id>/COMMIT` (archivo vacío), `fsync`, `fsync` del directorio. Este rename-del-marcador es el punto único de corte.
+3. **APPLY.**
+   1. Para cada archivo del `intent.json`, en orden: `rename(stage/<hash>, destino)` seguido de `fsync(directorio del destino)`. Los renames son idempotentes porque el contenido origen está firmado por `sha256`.
+   2. Al terminar todos, crear `wal/<op_id>/APPLIED` (`fsync`) y liberar locks.
+4. **CLEANUP.** Borrar `wal/<op_id>/` (asincrónico, no crítico).
+
+### 5.3 Recuperación al arrancar (determinista)
+
+Antes de aceptar cualquier request:
+
+1. Enumerar `data/_meta/wal/*/`.
+2. Para cada `op_id`:
+   - Si **no existe** `COMMIT` → eliminar `wal/<op_id>/` por completo (incluye `stage/`). Nada del árbol vivo fue tocado todavía por el contrato de la fase 5.2, así que no hay nada que deshacer. Garantía: durante PREPARE solo se escribe dentro de `wal/<op_id>/`.
+   - Si existe `COMMIT` pero falta `APPLIED` → **reaplicar APPLY**. Para cada entrada del `intent.json`:
+     - Comparar `sha256` del archivo destino actual. Si coincide con `sha256_destino`, ese archivo ya fue aplicado; saltar.
+     - En caso contrario, releer `stage/<hash>`, verificar su `sha256`, y hacer `rename(stage/<hash>, destino)` + `fsync`.
+   - Al terminar, crear `APPLIED` y borrar `wal/<op_id>/`.
+3. Si existe `APPLIED` → `wal/<op_id>/` puede borrarse sin más.
+
+Invariante: el árbol vivo solo cambia después de que `COMMIT` está en disco. Por tanto, una caída antes de `COMMIT` no deja escrituras parciales y una caída después deja la operación recuperable hasta completarla.
+
+### 5.4 Bloqueo coherente de lecturas y escrituras
+
+- Toda lectura pasa por el repositorio, no por `fs.readFile` directo.
+- El repositorio consulta primero `data/_meta/wal_index.json` (mapa `path → op_id en curso`) actualizado dentro del lock de la fase PREPARE.
+- Si un `path` está en una operación **sin `APPLIED`**, el lector espera hasta que la recuperación o la fase APPLY lo liberen. Timeout acotado con error claro.
+- Los readers nunca ven `stage/*`; solo el árbol vivo.
+- Los locks de PREPARE se mantienen hasta `APPLIED` o liberación tras recuperación.
+
+### 5.5 Idempotencia dentro de la misma transacción
+
+- `operation_keys.json` es un archivo destino más dentro del `intent.json`.
+- La inserción `operation_key → { entidad, id, ts, sha256_resultado }` se escribe en el mismo `stage` y se aplica junto con el resto, en la misma COMMIT.
+- Por tanto, un cobro aplicado implica **siempre** que la clave idempotente quedó registrada: un reintento después de una caída recibirá el mismo resultado sin reejecutar lógica.
+- Si la fase PREPARE detecta que `operation_key` ya existe, aborta y devuelve el resultado previo sin tocar nada.
+
+### 5.6 Auditoría dentro de la misma transacción
+
+- Las líneas de `audit/<yyyy-mm>.jsonl` también son contenido de `stage` del `op_id` correspondiente (append representado como "nueva versión del archivo con una línea más" + checksum).
+- Nunca existe un cambio de estado aplicado sin su registro de auditoría ni viceversa.
+- Para ficheros `.jsonl` muy grandes se usa una variante que aprovecha `O_APPEND` solo **tras** `COMMIT`; el `intent.json` incluye el offset esperado y el `sha256` del bloque añadido, verificable en recuperación.
+
+### 5.7 Pruebas obligatorias de interrupción
+
+Las siguientes pruebas deben pasar antes de habilitar cobros:
+
+- **Crash en PREPARE antes de `intent.json` íntegro:** árbol vivo intacto, `wal/` barrido al arranque.
+- **Crash tras `intent.json` pero antes de `COMMIT`:** árbol vivo intacto, `wal/` barrido al arranque.
+- **Crash justo entre `COMMIT` y primer `rename`:** recuperación reaplica todo; resultado idéntico al escenario sin crash.
+- **Crash a mitad de los `rename` del APPLY:** recuperación continúa desde donde quedó; `sha256` por archivo evita doble aplicación.
+- **Crash entre `APPLIED` y `CLEANUP`:** sin efecto funcional; `wal/` se barre al arranque.
+- **Lectura concurrente durante PREPARE/APPLY:** lectores esperan y luego ven el estado nuevo, nunca uno mixto.
+- **Doble cobro:** dos requests con misma `operation_key` entregan el mismo resultado sin aplicar dos veces.
+- **Pérdida del proceso matador:** se repite la prueba con `SIGKILL` en cada punto anterior.
+
+Cada escenario se automatiza inyectando un hook de `crash-after=<paso>` en la implementación del WAL.
 
 ## 6. Idempotencia perpetua
 
@@ -140,11 +225,23 @@ Para operaciones que tocan varios archivos (ej. `aplicar_pago` escribe `pago`, `
 - `migrations/<n>_<slug>.ts` ejecuta transformaciones por archivo, idempotentes, con dry-run y rollback copia-sombra.
 - Migraciones corren al arrancar; si falla, el servidor no sirve escrituras hasta resolver.
 
-## 9. Backups y restauración
+## 9. Backups y restauración (corregido A.2.1)
 
-- `scripts/backup.ts`: snapshot tar.gz de `data/` con timestamp.
-- `scripts/restore.ts`: valida `schema_version` y restaura.
-- Semilla ficticia vive en `data/seed/` y puede reinstalarse con `scripts/seed.ts` (solo entorno dev/test).
+Los backups deben capturar una vista **consistente** del árbol vivo. No basta con `tar` sobre `data/` mientras el servidor opera.
+
+Procedimiento:
+
+1. `scripts/backup.ts` toma un lock global de escritura (`data/_meta/locks/_global_write.lock`) que la fase PREPARE respeta: no se admiten nuevas operaciones hasta liberar.
+2. Espera a que no queden `wal/<op_id>/` sin `APPLIED` (ejecuta recuperación si hace falta).
+3. Lee `data/_meta/schema.json` y registra la versión.
+4. Empaqueta `data/` **excluyendo** `data/_meta/wal/` y `data/_meta/locks/`. Incluye `_meta/schema.json` y la lista de `sha256` por archivo.
+5. Libera el lock global.
+
+`scripts/restore.ts` valida `schema_version`, verifica `sha256` por archivo y restaura a un directorio vacío; se niega a restaurar sobre un `CODIA_DATA_DIR` con datos distintos. Al arrancar el servidor sobre la restauración, la recuperación del §5.3 debe quedar en vacío.
+
+Para backups continuos (hot): se aprovecha la propiedad del WAL — basta copiar primero `data/` sin `wal/`, luego `wal/`, siempre en ese orden; la recuperación al restaurar garantiza consistencia.
+
+Semilla ficticia vive en `data/seed/` y puede reinstalarse con `scripts/seed.ts` (solo entorno dev/test).
 
 ## 10. Seguridad de archivos y del servidor
 
