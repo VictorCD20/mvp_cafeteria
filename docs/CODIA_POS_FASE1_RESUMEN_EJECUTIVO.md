@@ -13,6 +13,7 @@ En `docs/` de la rama `proyecto`:
 5. [`CODIA_POS_FASE1_WIREFRAMES.md`](./CODIA_POS_FASE1_WIREFRAMES.md) — wireframes baja fidelidad en Markdown.
 6. [`CODIA_POS_FASE1_BACKLOG.md`](./CODIA_POS_FASE1_BACKLOG.md) — requisitos ↔ pantallas ↔ pruebas y plan por sprint.
 7. [`CODIA_POS_FASE1_GATE_A1_CHANGELOG.md`](./CODIA_POS_FASE1_GATE_A1_CHANGELOG.md) — correcciones aplicadas sobre la revisión de Víctor.
+8. [`CODIA_POS_FASE1_PERSISTENCIA_JSON.md`](./CODIA_POS_FASE1_PERSISTENCIA_JSON.md) — estrategia A.2: persistencia local JSON antes de Postgres/Supabase.
 
 ## 2. Hallazgos más relevantes
 

@@ -1,7 +1,9 @@
 # CODIA POS · Fase 1 — Modelo de datos propuesto
 
-**Versión:** 1.0 (propuesta Gate A) · **Fecha:** 2026-12-28
-**Importante:** este documento es diseño. **No se ejecuta SQL ni migración** en Gate A.
+**Versión:** 1.1 (propuesta Gate A.2) · **Fecha:** 2026-12-28
+**Importante:** este documento es diseño. **No se ejecuta SQL ni migración** en Gate A/A.1/A.2.
+
+> **A.2:** en Fase 1 este modelo se implementa como archivos JSON server-side gestionados por la capa de repositorios (ver [`CODIA_POS_FASE1_PERSISTENCIA_JSON.md`](./CODIA_POS_FASE1_PERSISTENCIA_JSON.md)). El DDL Postgres se refinará en el Sprint 6 por ingeniería inversa sobre los flujos ya probados.
 
 ## 1. Convenciones
 

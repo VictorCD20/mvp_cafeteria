@@ -41,39 +41,50 @@ Prioridades: **M** must, **S** should, **L** later. Estimación en ideal days (1
 
 ## 2. Backlog por sprint (Gate B, requiere aprobación)
 
-### Sprint 1 · Fundaciones (M) — autorizado tras Gate A.1
+> **Ajuste A.2 (2026-12-28):** Víctor confirmó que **todavía no hay Supabase**. Fase 1 implementa el POS con **persistencia local en JSON server-side**, detrás de una capa de repositorios con la misma superficie que tendrá la futura capa Postgres. Las reglas de permisos, auditoría, estados e idempotencia no cambian. Al cierre de cada sprint se verifica que los datos sobreviven a un reinicio del servidor. Supabase/Postgres queda para una fase posterior por ingeniería inversa de los datos y flujos probados. Detalle técnico en [`CODIA_POS_FASE1_PERSISTENCIA_JSON.md`](./CODIA_POS_FASE1_PERSISTENCIA_JSON.md).
+
+### Sprint 1 · Fundaciones locales (M) — pendiente de autorización
 - SB1-01 Partir `CodiaContext` en `AuthContext`, `CatalogContext`, `OrderContext`, `CashShiftContext` — 2d
-- SB1-02 Introducir tipo `FaseUnoRole` y mapeo desde datos semilla; mantener tipos heredados `@deprecated` — 1d
-- SB1-03 Esqueleto Supabase: proyecto, auth, tablas núcleo del §3 de Modelo de Datos (incluye `caja_fisica`, `pago_parte`, `recibo`, `devolucion_parte`, `*_precio` históricos) — 3d
-- SB1-04 RPC `quote_sale` adaptado (precios históricos, variantes, extras, sin recálculo retroactivo), `enviar_comanda`, `aplicar_pago`, `marcar_entregado`, `cerrar_pedido`, `cerrar_turno`, `aplicar_devolucion` — 4d
-- SB1-05 Configuración mínima de Admin (áreas, mesas, catálogo, cajas físicas, impresoras) — 3d
-- SB1-06 Semillas ficticias con tres usuarios y una caja física — 0.5d
-- SB1-07 Middleware + RLS: aislamiento por `empresa_id` y `sucursal_id`; bloqueo server-side de rutas retiradas — 1.5d
+- SB1-02 Introducir tipo `FaseUnoRole` y mapeo desde datos semilla; tipos heredados `@deprecated` — 1d
+- SB1-03 **Capa de repositorios** (`EmpresaRepo`, `UserRepo`, `CatalogRepo`, `OrderRepo`, `PaymentRepo`, `CashShiftRepo`, `AuditRepo`) con contrato de dominio desacoplado del almacenamiento — 2d
+- SB1-04 **Backend JSON server-side**: endpoints Next.js Route Handlers `/api/*` que leen y escriben archivos JSON versionados en `data/` (fuera del bundle), con escritura atómica (`write temp → fsync → rename`), lock por archivo, `schema_version` y migraciones hacia adelante — 3d
+- SB1-05 RPC equivalentes a `quote_sale` (precios históricos, variantes, extras, sin recálculo), `enviar_comanda`, `aplicar_pago`, `marcar_entregado`, `cerrar_pedido`, `cerrar_turno`, `aplicar_devolucion` como funciones de aplicación encima de los repositorios — 4d
+- SB1-06 Configuración mínima de Admin (áreas, mesas, catálogo, cajas físicas, impresoras) persistida en JSON — 3d
+- SB1-07 Autenticación local (usuarios + PIN/hash en JSON, sesión por cookie firmada), middleware server-side de rol y aislamiento por `empresa_id`+`sucursal_id`; bloqueo de rutas retiradas — 2d
+- SB1-08 Semillas ficticias (empresa, sucursal, 3 usuarios, 1 caja física) e **IDs estables** (UUID v7 persistido) — 0.5d
+- SB1-09 **Verificación de persistencia:** suite que reinicia el servidor y confirma que pedidos, pagos, turnos y auditoría sobreviven — 1d
 
 ### Sprint 2 · Navegación por rol (M)
 - SB2-01 `AppShell` + `RoleNav` + rutas por rol — 2d
-- SB2-02 `/mesas` con estado por pedido — 2d
+- SB2-02 `/mesas` con estado por pedido (vía repos) — 2d
 - SB2-03 `/pedidos` filtros y apertura — 2d
-- SB2-04 Preparación en pantalla y envío a impresora — 3d
+- SB2-04 Preparación en pantalla y envío a impresora configurada — 3d
 
 ### Sprint 3 · Máquina de estados (M)
-- SB3-01 Estados operativos y financieros con transiciones blindadas — 3d
+- SB3-01 Estados operativos y financieros con transiciones blindadas en la capa de aplicación — 3d
 - SB3-02 Comandas incrementales (deltas) — 2d
-- SB3-03 Cancelación por línea con auditoría — 2d
+- SB3-03 Cancelación por línea con auditoría y reserva/liberación de inventario — 2d
 
 ### Sprint 4 · Cobros y cierre (M)
 - SB4-01 Turnos y movimientos de caja — 2d
-- SB4-02 Cobro total / parcial / mixto — 3d
-- SB4-03 Recibos, reimpresión, devolución — 2d
-- SB4-04 Corte de caja — 2d
+- SB4-02 Cobro total / parcial / mixto con `pago_parte` — 3d
+- SB4-03 Recibos, reimpresión, devolución ligada al pago original — 2d
+- SB4-04 Corte de caja sobre caja física — 2d
 
-### Sprint 5 · Blindaje (M)
-- SB5-01 Pruebas de concurrencia (doble clic, dos cajas, reintento tardío con misma `operation_key`) — 2d
-- SB5-02 Pruebas offline mínimas (borradores, bloqueo de cobro, reconciliación al reconectar) — 2d
+### Sprint 5 · Blindaje local (M)
+- SB5-01 Pruebas de concurrencia sobre JSON (doble clic, dos cajas, reintento tardío con misma `operation_key`) — 2d
+- SB5-02 Pruebas offline mínimas en cliente (borradores, bloqueo de cobro, reconciliación al reconectar) — 2d
 - SB5-03 Responsive final (360, 768, 1280) — 2d
-- SB5-04 Auditoría y logs — 1d
+- SB5-04 Auditoría y logs persistidos — 1d
 - SB5-05 Pruebas de aislamiento inter-empresa/sucursal (T-26) — 1d
-- SB5-06 Piloto controlado con datos ficticios en entorno separado — 2d
+- SB5-06 Piloto controlado con datos ficticios, entorno separado, backup y restauración de los JSON — 2d
+
+### Sprint 6 · Ingeniería inversa a Postgres/Supabase (M, fase posterior)
+- SB6-01 Exportar esquema JSON y volúmenes reales a un diccionario de datos (tablas, columnas, tipos, cardinalidad, invariantes observados) — 2d
+- SB6-02 Refinar modelo Postgres a partir de los flujos probados (confirmar PK, FK, índices, enums, RLS) — 2d
+- SB6-03 Script de migración idempotente JSON → Postgres (importador verificable) — 3d
+- SB6-04 Reemplazar la capa de repositorios por su implementación Supabase sin cambiar la capa de aplicación; pruebas paralelas — 3d
+- SB6-05 Corte de datos, verificación transaccional y aceptación del cliente — 1d
 
 ## 3. Estrategia de pruebas
 
