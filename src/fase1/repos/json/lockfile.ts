@@ -7,7 +7,10 @@ type Mode = 'shared' | 'exclusive';
 interface Waiter {
   op_id: string;
   mode: Mode;
+  /** Awarded by drain; no-op si ya fue cancelado por timeout. */
   resolve: () => void;
+  /** `true` una vez que el waiter se awarded o se canceló; evita doble entrega. */
+  settled: boolean;
 }
 
 interface LockState {
@@ -61,22 +64,29 @@ export async function acquire(
     return handleOf(dataDir, targetPath, op_id, mode);
   }
 
-  await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => {
-      const idx = state.pending.findIndex(w => w.resolve === resolve);
-      if (idx >= 0) state.pending.splice(idx, 1);
-      reject(new LockTimeoutError(targetPath, mode, timeoutMs));
-    }, timeoutMs);
-
-    state.pending.push({
+  await new Promise<void>((resolveOuter, rejectOuter) => {
+    const waiter: Waiter = {
       op_id,
       mode,
+      settled: false,
       resolve: () => {
+        if (waiter.settled) return;      // ya cancelado por timeout
+        waiter.settled = true;
         clearTimeout(timer);
         state.holders.set(op_id, mode);
-        resolve();
+        resolveOuter();
       },
-    });
+    };
+
+    const timer = setTimeout(() => {
+      if (waiter.settled) return;        // ya awarded por drain
+      waiter.settled = true;
+      const idx = state.pending.indexOf(waiter);
+      if (idx >= 0) state.pending.splice(idx, 1);
+      rejectOuter(new LockTimeoutError(targetPath, mode, timeoutMs));
+    }, timeoutMs);
+
+    state.pending.push(waiter);
   });
 
   return handleOf(dataDir, targetPath, op_id, mode);
@@ -115,6 +125,7 @@ function drain(state: LockState): void {
   for (;;) {
     const next = state.pending[0];
     if (!next) return;
+    if (next.settled) { state.pending.shift(); continue; }  // waiter cancelado por timeout; descartar
     if (!canAcquire(state, next.op_id, next.mode)) return;
     state.pending.shift();
     next.resolve();

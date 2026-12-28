@@ -231,16 +231,20 @@ export function recoverPending(dataDirInput?: string): { recovered: number; disc
     for (const e of intent.entries) {
       const dest = safeJoin(dataDir, e.relPath);
       const current = readFileOrNull(dest);
-      if (current !== null && sha256(current) === e.sha256_destino) continue;
+      if (current !== null && sha256(current) === e.sha256_destino) continue;  // ya aplicado
       const stageAbs = safeJoin(dir, 'stage', e.path_hash);
       const staged = readFileOrNull(stageAbs);
       if (staged === null) {
-        // Puede haber quedado ya renombrado por un intento previo; si no, fallamos ruidoso.
-        if (current === null) throw new Error(`WAL roto en ${entry.name}: ${e.relPath}`);
-        continue;
+        // Stage ausente. Dos casos:
+        //  (a) rename ya ocurrió → el destino actual debe coincidir exactamente
+        //      con sha256_destino. Si no coincide, hay CORRUPCIÓN.
+        //  (b) stage nunca se escribió → sin forma de recuperar.
+        // En ambos casos destructivos marcamos el WAL como corrupto y rehusamos
+        // continuar: el servidor no debe aceptar escrituras hasta inspección humana.
+        throw new WalCorruptionError(entry.name, e.relPath, current !== null ? sha256(current) : null, e.sha256_destino);
       }
       if (sha256(staged) !== e.sha256_destino) {
-        throw new Error(`WAL corrupto en ${entry.name}: ${e.relPath}`);
+        throw new WalCorruptionError(entry.name, e.relPath, sha256(staged), e.sha256_destino);
       }
       ensureDir(path.dirname(dest));
       writeAtomicBytes(dest, staged);
@@ -262,6 +266,21 @@ export class ConflictError extends Error {
     this.relPath = relPath;
     this.expected = expected;
     this.actual = actual;
+  }
+}
+
+export class WalCorruptionError extends Error {
+  readonly code = 'WAL_CORRUPTION';
+  readonly op_id: string;
+  readonly relPath: string;
+  readonly observedSha: string | null;
+  readonly expectedSha: string;
+  constructor(op_id: string, relPath: string, observed: string | null, expected: string) {
+    super(`WAL corrupto en ${op_id} para ${relPath}: observado=${observed ?? 'ausente'} esperado=${expected}`);
+    this.op_id = op_id;
+    this.relPath = relPath;
+    this.observedSha = observed;
+    this.expectedSha = expected;
   }
 }
 
